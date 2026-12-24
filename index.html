@@ -297,7 +297,7 @@ var Scene3D=(function(){
   if(u.armR && !u.armBusy) u.armR.rotation.x=Math.sin(t*1.7+s+1)*0.07*amp;
   if(u.legL) u.legL.rotation.x=Math.sin(t*0.8+s)*0.02*amp;
  }
- function hairLen(cm){ return 0.07+cm*0.055; }
+ function hairLen(cm){ return 0.03+cm*0.056; }
  /* 細密髮束造型（比照原作 Last Snip）：每頭約 80–95 束細小髮束組成完整髮型，
     每束長度／角度／粗細皆有隨機差異，邊緣參差毛躁；瀏海由一排參差短髮束組成鋸齒邊。
     髮束按分區（瀏海／頭頂／左鬢／右鬢／後腦）分組：每束長度跟該區目前 cm 長度縮放，
@@ -312,15 +312,27 @@ var Scene3D=(function(){
  }
  function sheetMesh(color,w,len){ var m=new THREE.Mesh(sheetGeo(w),mat(color)); if(len) m.scale.y=len; return m; }
  var _tuftGeo=null, _tuftMats={};
+ /* 髮束幾何：兩塊交叉的漸窄葉片（根部闊、尖端窄、尖端微彎），不是錐體——
+    葉片根部闊而扁，密鋪重疊時成一層連續髮面，任何角度看都是髮片而非尖刺。
+    原點在髮根、沿 -Y 伸展長度 1，與舊錐體同一介面（scale.x/z=闊、scale.y=長）。 */
  function tuftGeo(){
-  if(!_tuftGeo){ var g=new THREE.ConeGeometry(0.5,1,4,1,true); g.rotateX(Math.PI); g.translate(0,-0.5,0); _tuftGeo=g; }
+  if(!_tuftGeo){
+   var verts=[];
+   function quad(ax,ay,az,bx,by,bz,cx,cy,cz,dx,dy,dz){ verts.push(ax,ay,az,bx,by,bz,cx,cy,cz, ax,ay,az,cx,cy,cz,dx,dy,dz); }
+   quad(-0.5,0,0, 0.5,0,0, 0.08,-1,0.10, -0.08,-1,0.10);      /* 主葉片：根闊 1.0 → 尖闊 0.16 */
+   quad(0,0,-0.43, 0,0,0.43, 0.10,-1,0.07, 0.10,-1,-0.07);   /* 交叉葉片：根闊 0.86 → 尖闊 0.14 */
+   var g=new THREE.BufferGeometry();
+   g.setAttribute("position", new THREE.Float32BufferAttribute(verts,3));
+   g.computeVertexNormals();
+   _tuftGeo=g;
+  }
   return _tuftGeo;
  }
- function tuftMat(color){ if(!_tuftMats[color]) _tuftMats[color]=new THREE.MeshLambertMaterial({color:color}); return _tuftMats[color]; }
+ function tuftMat(color){ if(!_tuftMats[color]) _tuftMats[color]=new THREE.MeshLambertMaterial({color:color,side:THREE.DoubleSide}); return _tuftMats[color]; }
  var DOWN_V=new THREE.Vector3(0,-1,0);
  function tuftMesh(color,w,len){
   var m=new THREE.Mesh(tuftGeo(),tuftMat(color));
-  m.scale.set(w||0.05,len||0.3,(w||0.05)*0.62);
+  m.scale.set(w||0.05,len||0.3,w||0.05);
   return m;
  }
  /* 在 parent 上生成一束髮：根部在 (x,y,z)、朝向 (dx,dy,dz)，回傳 mesh（供理髮師／路人共用同一低面數幾何） */
@@ -334,13 +346,17 @@ var Scene3D=(function(){
   return m;
  }
  var hairZoneState=null;
+ /* 可見比例：跟該區「現長／原長」走；低於 1.2cm 時額外急跌——剪至一半＝矮一半兼稀疏一半，
+    剪至 1cm 以下＝大半髮束消失、清楚露頭皮。每束的 thin 是均勻分布的消失排名（0–1）。 */
+ function zoneFrac(zs,cm){ var r=zs.start>0? cm/zs.start:0; var f=r<0?0:(r>1?1:r); if(cm<1.2) f*=0.25+0.75*(Math.max(0,cm)/1.2); return f; }
  function refreshHair(){
   hairBlocks.forEach(function(b){
-   var zs=b.zs, ratio=zs.start>0? zs.cur/zs.start : 0;
-   var vis=!b.knocked && ratio>b.thin && zs.cur>0.05;
+   var zs=b.zs;
+   var f=zoneFrac(zs,zs.cur);
+   var vis=!b.knocked && f>b.thin && zs.cur>0.05;
    b.mesh.visible=vis;
-   if(vis) b.mesh.scale.set(b.w, hairLen(zs.cur)*b.lenMul, b.w*0.62);
-   if(b.ghost){ var gr=zs.start>0? zs.target/zs.start : 0; b.ghost.visible=gr>b.thin && zs.target>0.05; if(b.ghost.visible) b.ghost.scale.set(b.w*1.15, hairLen(zs.target)*b.lenMul, b.w*0.62*1.15); }
+   if(vis){ var wf=0.55+0.45*f; b.mesh.scale.set(b.w*wf, hairLen(zs.cur)*b.lenMul, b.w*wf); }
+   if(b.ghost){ var gf=zoneFrac(zs,zs.target); b.ghost.visible=gf>b.thin && zs.target>0.05; if(b.ghost.visible){ var gwf=0.55+0.45*gf; b.ghost.scale.set(b.w*1.15*gwf, hairLen(zs.target)*b.lenMul, b.w*1.15*gwf); } }
   });
  }
  function buildHair(cust){
@@ -359,6 +375,7 @@ var Scene3D=(function(){
   function blockColor(){ return (H.grey && Math.random()<H.grey)? (H.greyColor||0x8f8a82) : cust.hairColor; }
   function addTuftB(zone,x,y,z,dx,dy,dz,w,lenMul,thin){
    var col=blockColor();
+   w=w*1.32; /* 根部加闊：相鄰葉片根部互相重疊，成連續髮層，不見獨立尖刺 */
    var m=tuftMesh(col,w,hairLen(zoneState[zone].cur)*lenMul);
    m.position.set(x,y,z);
    var d=new THREE.Vector3(dx,dy,dz).normalize();
@@ -381,51 +398,56 @@ var Scene3D=(function(){
      未剪全長時要成一層連續頭髮覆蓋：根部用均勻密鋪（黃金角螺旋／等距行列）＋加闊根部闊度，
      令相鄰髮束根部互相重疊、無明顯空隙、不見一束束獨立拼貼；角度順頭形曲面生長方向貼落。 */
   /* 頭頂：54 束黃金角螺旋均勻密鋪於橢球頂面，根部 y 由曲面方程計出，中央束最先變薄消失（thin 最高） */
-  var topN=54+(thick?4:0);
+  var topN=64+(thick?6:0);
   for(i=0;i<topN;i++){
    var ga=i*2.39996, rr=Math.sqrt((i+0.5)/topN);
    var tx=Math.cos(ga)*rr*0.245+R(-0.008,0.008), tz=Math.sin(ga)*rr*0.235+0.01+R(-0.008,0.008);
    var ty=headSurfY(tx,tz)+0.012;
    var sway=curl? Math.sin(ga*3+i)*0.30 : 0;
-   addTuftB("top",tx,ty,tz, tx*1.2+sway, 0.55+fluff*0.35, -0.95+tz*0.7+fluff*0.15, R(0.155,0.205), topLen*R(0.88,1.28), Math.max(0.05, 0.97-rr*0.70-Math.random()*0.12));
+   addTuftB("top",tx,ty,tz, tx*1.2+sway, 0.55+fluff*0.35, -0.95+tz*0.7+fluff*0.15, R(0.155,0.205), topLen*R(0.88,1.28), Math.max(0.03, 0.97-rr*0.78-Math.random()*0.15));
   }
   /* 瀏海：前排 22 束沿額頭弧線密排（x 按弧位、z 由曲面計出），參差鋸齒邊；後排 14 束補密額角 */
-  var frN=22+(thick?2:0);
+  var frN=24+(thick?2:0);
   for(i=0;i<frN;i++){
    var fx=-0.205+0.41*(frN===1?0.5:i/(frN-1))+R(-0.006,0.006);
    var fy=1.905+R(-0.012,0.018);
    var fz=headSurfFront(fx,fy)+0.012;
    var jag=R(0.72,1.32);
    var sw=sweep*(0.4+ (fx+0.205)/0.41*0.9);
-   addTuftB("fringe",fx+sweep*0.06,fy,fz, sw*0.9+fx*0.35, -1, 0.18, R(0.14,0.175)+(thick?0.012:0), fringeLen*jag, R(0.12,0.68));
+   addTuftB("fringe",fx+sweep*0.06,fy,fz, sw*0.9+fx*0.35, -1, 0.18, R(0.14,0.175)+(thick?0.012:0), fringeLen*jag, R(0.03,0.95));
   }
   for(i=0;i<14;i++){
    var bx=-0.19+0.38*(i/13)+R(-0.006,0.006);
    var by=1.955+R(-0.010,0.014);
-   addTuftB("fringe",bx+sweep*0.05,by,headSurfFront(bx,by)+0.010, sweep*0.7+bx*0.3, -0.55, 0.38, R(0.13,0.165), fringeLen*R(0.62,0.95), R(0.18,0.66));
+   addTuftB("fringe",bx+sweep*0.05,by,headSurfFront(bx,by)+0.010, sweep*0.7+bx*0.3, -0.55, 0.38, R(0.13,0.165), fringeLen*R(0.62,0.95), R(0.05,0.90));
   }
   /* 兩側鬢角：每邊 18 束，兩行（上行貼耳上、下行貼耳側）等距密排，x 由側面曲面計出，根部重疊成片 */
   [-1,1].forEach(function(side){
    var zone=side<0?"left":"right";
-   for(k=0;k<18;k++){
-    var row=k<9?0:1, col=k%9;
-    var zz=-0.20+0.415*(col/8)+R(-0.008,0.008);
+   for(k=0;k<20;k++){
+    var row=k<10?0:1, col=k%10;
+    var zz=-0.20+0.415*(col/9)+R(-0.008,0.008);
     var sy=(row===0?1.935:1.845)+R(-0.010,0.010);
     var sx=side*(headSurfSide(zz,sy)+0.012);
-    addTuftB(zone,sx,sy,zz, side*R(0.30,0.44), -1, R(-0.08,0.08), R(0.125,0.16), sideLen*R(0.82,1.22), R(0.08,0.62));
+    addTuftB(zone,sx,sy,zz, side*R(0.30,0.44), -1, R(-0.08,0.08), R(0.125,0.16), sideLen*R(0.82,1.22), R(0.03,0.92));
    }
   });
   /* 後腦：26 束兩行等距密排覆蓋後腦曲面，z 由背面曲面計出 */
-  for(i=0;i<26;i++){
-   var brow=i<14?0:1, bcol=brow===0? i : i-14, bdiv=brow===0?13:11;
+  for(i=0;i<30;i++){
+   var brow=i<16?0:1, bcol=brow===0? i : i-16, bdiv=brow===0?15:13;
    var bxp=-0.205+0.41*(bcol/bdiv)+R(-0.008,0.008);
    var byy=(brow===0?1.935:1.845)+R(-0.010,0.010);
-   addTuftB("back",bxp,byy,-(headSurfFront(bxp,byy)+0.012), R(-0.08,0.08)+(curl?((i%2)?0.13:-0.13):0), -1, -R(0.30,0.44), R(0.125,0.16), R(0.85,1.22)*(H.backLen||1), R(0.08,0.62));
+   addTuftB("back",bxp,byy,-(headSurfFront(bxp,byy)+0.012), R(-0.08,0.08)+(curl?((i%2)?0.13:-0.13):0), -1, -R(0.30,0.44), R(0.125,0.16), R(0.85,1.22)*(H.backLen||1), R(0.03,0.92));
   }
-  /* 髮髻（美華姨）：髮束質感髮髻——球體＋數束小髮束繞頂，非剪髮裝飾 */
+  /* 髮髻（美華姨）：頭頂後方一個明顯的圓形髮髻——體積要夠大、中心明顯凸出頭殼之外，
+     加包髻帶與金色髮簪作識別點，近鏡與一般距離都一眼認得出，非剪髮裝飾 */
   if(H.bun){
-   var bun=new THREE.Mesh(new THREE.SphereGeometry(0.155,10,8),tuftMat(cust.hairColor)); bun.scale.set(1,0.82,1); bun.position.set(0,2.015,-0.165); hairGroup.add(bun);
-   for(i=0;i<7;i++){ var ba=i/7*Math.PI*2; addTuft(hairGroup, Math.random()<0.3?(H.greyColor||0x8f8a82):cust.hairColor, Math.cos(ba)*0.09, 2.05+Math.sin(ba)*0.045, -0.165+Math.cos(ba)*0.055, Math.cos(ba)*0.8, 0.45, Math.sin(ba)*0.5-0.4, 0.075, 0.13); }
+   var bunG=new THREE.Group(); bunG.position.set(0,2.075,-0.205); hairGroup.add(bunG);
+   var bun=new THREE.Mesh(new THREE.SphereGeometry(0.20,12,10),tuftMat(cust.hairColor)); bun.scale.set(1.05,0.85,1.05); bunG.add(bun);
+   var bunBand=new THREE.Mesh(new THREE.TorusGeometry(0.168,0.030,8,20),tuftMat(H.greyColor||0x8f8a82)); bunBand.rotation.x=Math.PI/2.15; bunBand.position.set(0,-0.062,0.038); bunG.add(bunBand);
+   for(i=0;i<9;i++){ var ba=i/9*Math.PI*2; addTuft(bunG, Math.random()<0.35?(H.greyColor||0x8f8a82):cust.hairColor, Math.cos(ba)*0.125, 0.03+Math.sin(ba*2)*0.045, Math.sin(ba)*0.125, Math.cos(ba)*0.9, 0.30, Math.sin(ba)*0.9, 0.085, 0.15); }
+   var pin=new THREE.Mesh(new THREE.CylinderGeometry(0.016,0.016,0.52,6),mat(0xd9a441)); pin.rotation.z=1.15; pin.rotation.y=0.35; pin.position.set(0.03,0.05,-0.02); bunG.add(pin);
+   var pinHead=new THREE.Mesh(new THREE.SphereGeometry(0.046,8,6),mat(0xd94f70)); pinHead.position.set(-0.225,0.165,-0.075); bunG.add(pinHead);
   }
   refreshHair();
   return hairBlocks;
@@ -547,15 +569,30 @@ var HairEngine=(function(){
  var raycaster=null, pointerDown=false, orbiting=false, lastX=0, lastY=0, hoverBlock=null;
  var slipCooldown=0;
  function ensureRay(){ if(!raycaster && typeof THREE!=="undefined") raycaster=new THREE.Raycaster(); }
- function pickBlock(ev,el){
+ function pickBlock(ev,el,loose){
   ensureRay(); if(!raycaster) return null;
   var r=el.getBoundingClientRect();
   var nx=((ev.clientX-r.left)/r.width)*2-1, ny=-((ev.clientY-r.top)/r.height)*2+1;
   raycaster.setFromCamera({x:nx,y:ny}, Scene3D.getCamera());
-  var meshes=Scene3D.getHairBlocks().map(function(b){return b.mesh;});
+  var blocks=Scene3D.getHairBlocks();
+  var meshes=blocks.filter(function(b){return b.mesh.visible && !b.knocked;}).map(function(b){return b.mesh;});
   var hits=raycaster.intersectObjects(meshes,false);
   if(hits.length) return hits[0].object.userData.block;
-  return null;
+  /* 寬鬆後備：手指／滑鼠按在髮區空隙或頭皮邊緣時，網格 raycast 會穿過去，
+     舊版因此誤判成「轉鏡頭」，成程拖曳都剪不到。改為取離射線最近的髮根：
+     射線確實穿過頭部範圍、且最近髮根在門檻內，就算命中該束——按在頭髮上必定是剪，
+     只有按在頭髮以外（射線離頭遠）才轉鏡頭。拖曳進行中門檻放寬，保證連續不斷剪。 */
+  var cg=Scene3D.getCustomerGroup(); if(!cg) return null;
+  var hc=cg.localToWorld(new THREE.Vector3(0,1.68,0));
+  if(raycaster.ray.distanceToPoint(hc)>0.48) return null;
+  var best=null, bestD=loose?0.30:0.22, wp=new THREE.Vector3();
+  blocks.forEach(function(b){
+   if(!b.mesh.visible || b.knocked) return;
+   b.mesh.getWorldPosition(wp);
+   var d=raycaster.ray.distanceToPoint(wp);
+   if(d<bestD){ bestD=d; best=b; }
+  });
+  return best;
  }
  function moodHit(amount,reason){
   G.mood=clamp(G.mood-amount,0,100);
@@ -578,7 +615,7 @@ var HairEngine=(function(){
  }
  function applyTool(b,now){
   if(!b) return;
-  if(now-b.lastCut<110) return;
+  if(now-b.lastCut<80) return;
   b.lastCut=now;
   var cust=currentCust();
   var wp=new THREE.Vector3(); b.mesh.getWorldPosition(wp);
@@ -657,15 +694,20 @@ var HairEngine=(function(){
     }
    }
   } else if(G.tool==="comb"){
-   /* 梳：逐束梳順；未梳順的髮束用剪刀／電剪時容易滑手，梳順後剪裁精準 */
-   if(!b.combed){
-    b.combed=true; G.combedCount++; chainStep("comb"); AudioFX.comb();
-    var blocks=Scene3D.getHairBlocks();
-    var ratio=blocks.length? blocks.filter(function(x){return x.combed;}).length/blocks.length : 0;
-    if(ratio>=0.99) fx("combAll","✨ 全部梳順！剪裁不再滑手","good",1500);
-    else fx("comb","🪮 已梳順，剪裁更準","good",800);
-    UI.updateHUD();
-   }
+   /* 梳：一梳梳一片——以命中點為中心、半徑 0.30 內的全部髮束一次過梳順（梳的是整片髮區，不是逐束）。
+      正常在頭上梳幾下就接近全梳順，每梳的升幅即時以浮字顯示 */
+   var blocks=Scene3D.getHairBlocks();
+   var newly=0, xp=new THREE.Vector3();
+   blocks.forEach(function(x){
+    if(x.combed || x.knocked) return;
+    x.mesh.getWorldPosition(xp);
+    if(xp.distanceTo(wp)<=0.30){ x.combed=true; newly++; G.combedCount++; }
+   });
+   if(newly>0){ chainStep("comb"); AudioFX.comb(); }
+   var ratio=blocks.length? blocks.filter(function(x){return x.combed;}).length/blocks.length : 0;
+   if(ratio>=0.99) fx("combAll","✨ 全部梳順！剪裁不再滑手","good",1500);
+   else if(newly>0) fx("comb","🪮 一梳梳順一片（+"+newly+" 束）· 梳順 "+Math.round(ratio*100)+"%","good",450);
+   UI.updateHUD();
   } else if(G.tool==="spray"){
    /* 噴水：濕髮 30 秒，期間剪裁誤差大減；重新噴濕會令已定型的頭髮再濕，須再次吹乾定型 */
    if(!G.wet){
@@ -695,12 +737,13 @@ var HairEngine=(function(){
    UI.updateHUD();
   }
  }
+ var lastPX=0, lastPY=0;
  function bind(el){
   el.addEventListener("pointerdown",function(ev){
    if(G.phase!=="cut") return;
    el.setPointerCapture(ev.pointerId);
    var b=pickBlock(ev,el);
-   pointerDown=true; orbiting=!b; lastX=ev.clientX; lastY=ev.clientY;
+   pointerDown=true; orbiting=!b; lastX=ev.clientX; lastY=ev.clientY; lastPX=ev.clientX; lastPY=ev.clientY;
    if(b) applyTool(b,performance.now());
   });
   el.addEventListener("pointermove",function(ev){
@@ -708,15 +751,30 @@ var HairEngine=(function(){
    var wr=wrap.getBoundingClientRect();
    tt.style.left=(ev.clientX-wr.left+14)+"px"; tt.style.top=(ev.clientY-wr.top+16)+"px";
    if(G.phase!=="cut"){ tt.style.display="none"; return; }
-   if(pointerDown && orbiting){ Scene3D.rotate((ev.clientX-lastX)*0.008); lastX=ev.clientX; lastY=ev.clientY; return; }
-   var b=pickBlock(ev,el); hoverBlock=b;
+   if(pointerDown && orbiting){ Scene3D.rotate((ev.clientX-lastX)*0.008); lastX=ev.clientX; lastY=ev.clientY; lastPX=ev.clientX; lastPY=ev.clientY; return; }
+   var b=null;
+   if(pointerDown){
+    /* 拖剪核心：沿上一個位置到現在位置的軌跡插值，逐點命中髮束並套用工具——
+       拖得幾快都沿途連續剪，不會跳點、不會中途變成轉鏡頭（模式在 pointerdown 已定死） */
+    var dx=ev.clientX-lastPX, dy=ev.clientY-lastPY;
+    var dist=Math.sqrt(dx*dx+dy*dy), steps=Math.max(1,Math.min(6,Math.ceil(dist/16)));
+    for(var s=1;s<=steps;s++){
+     var pt={clientX:lastPX+dx*s/steps, clientY:lastPY+dy*s/steps};
+     var bb=pickBlock(pt,el,true);
+     if(bb){ applyTool(bb,performance.now()); b=bb; }
+    }
+    lastPX=ev.clientX; lastPY=ev.clientY;
+    if(!b) b=pickBlock(ev,el,true);
+   } else {
+    b=pickBlock(ev,el);
+   }
+   hoverBlock=b;
    if(b){
     var diff=b.cur-b.target, cls="ok", mark="位置正確 ✅";
     if(diff>0.4){ cls="under"; mark="還長 "+diff.toFixed(1)+"cm"; }
     else if(diff<-0.4){ cls="over"; mark="剪過頭 "+Math.abs(diff).toFixed(1)+"cm ⚠️"; }
     tt.innerHTML=ZONE_NAME[b.zone]+"｜現在 <b>"+b.cur.toFixed(1)+"cm</b>／目標 <b>"+b.target.toFixed(1)+"cm</b> <span class='"+cls+"'>"+mark+"</span>";
     tt.style.display="block";
-    if(pointerDown) applyTool(b,performance.now());
    } else tt.style.display="none";
   });
   function up(){ pointerDown=false; orbiting=false; }
@@ -781,7 +839,10 @@ var ScoreEngine=(function(){
   if(length<35) total=Math.min(total,45); /* 長度離譜便不能靠其他分數撐起：甚麼都不剪一定開打 */
   if(length<20) total=Math.min(total,32);
   var stars= total>=85?5: total>=70?4: total>=55?3: total>=40?2: total>=25?1:0;
-  var worst=errs.slice().sort(function(a,b){return b.err-a.err;}).slice(0,3);
+  /* 最離譜位置：同區所有髮束共用同一 cm，逐束排名會令同一位置重複出現——改為每區只取最差一束，每區只列一次 */
+  var zoneWorst={};
+  errs.forEach(function(e){ var z=e.b.zone; if(!zoneWorst[z] || e.err>zoneWorst[z].err) zoneWorst[z]=e; });
+  var worst=Object.keys(zoneWorst).map(function(k){return zoneWorst[k];}).sort(function(a,b){return b.err-a.err;}).slice(0,3);
   var tip= total>=85?50: total>=70?30: total>=55?10:0;
   return { length:length, neat:neat, symmetry:sym, clean:clean, timely:timely, mood:mood, total:total, stars:stars, tip:tip, worst:worst, avgErr:avgErr, chain:chain, neatCapped:neatCapped, moodCapped:moodCapped, edgedRatio:edgedRatio, combedRatio:combedRatio };
  }
