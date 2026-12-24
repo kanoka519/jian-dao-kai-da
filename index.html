@@ -1,0 +1,1732 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"/>
+<meta name="color-scheme" content="light dark"/>
+<link rel="icon" href="data:,"/>
+<title>剪到開打</title>
+<script src="assets/three.min.js"></script>
+<style>
+:root{--bg:#171310;--panel:#241d18;--panel2:#2f251e;--ink:#f5ead9;--muted:#c9b299;--accent:#ffb02e;--accent2:#ff5d47;--good:#57d977;--line:#4a3a2e;--btn:#3a2d22;--hud:rgba(28,21,16,.86);--hud2:rgba(47,37,30,.82);--hud-line:rgba(255,255,255,.18);--hud-ink:#f5ead9;--hud-muted:#d8c3a5}
+@media (prefers-color-scheme: light){:root{--bg:#f3e7d3;--panel:#fff8ec;--panel2:#ffeecd;--ink:#2b1d12;--muted:#7a5f45;--line:#e0c9a6;--btn:#ffe3b0;--hud:rgba(255,248,236,.9);--hud2:rgba(255,238,205,.88);--hud-line:rgba(90,60,20,.22);--hud-ink:#2b1d12;--hud-muted:#7a5f45}}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:#000;color:var(--ink);font-family:"PingFang TC","PingFang HK","Microsoft JhengHei","Noto Sans TC",system-ui,sans-serif}
+button{min-height:40px;cursor:pointer;font-family:inherit}
+#app{position:fixed;inset:0;width:100vw;height:100dvh;overflow:hidden;background:#000}
+#topbar{position:absolute;top:calc(8px + env(safe-area-inset-top,0px));left:calc(8px + env(safe-area-inset-left,0px));right:calc(8px + env(safe-area-inset-right,0px));display:flex;flex-wrap:wrap;row-gap:2px;gap:6px;align-items:center;padding:5px 8px;background:var(--hud);color:var(--hud-ink);border:1px solid var(--hud-line);border-radius:18px;z-index:10;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);box-shadow:0 6px 20px rgba(0,0,0,.28);overflow:hidden}
+.brand{font-weight:900;font-size:15px;flex:0 0 auto}.brand span{color:var(--accent2)}
+.chip{background:transparent;border:none;border-radius:999px;padding:3px 6px;font-size:12px;font-weight:700;color:var(--hud-ink);flex:0 0 auto;white-space:nowrap}
+.chip b{color:var(--accent)}
+#hudToggle{margin-left:auto;flex:0 0 auto;min-height:30px;border:1px solid var(--hud-line);background:var(--hud2);color:var(--hud-ink);border-radius:999px;padding:2px 10px;font-size:12px;font-weight:900}
+body.hud-min #bubble,body.hud-min #targetCard,body.hud-min #toolbar,body.hud-min #hintBar{display:none!important}
+#stageWrap{position:absolute;inset:0;width:100vw;height:100dvh;overflow:hidden}
+#stage{position:absolute;inset:0;width:100%;height:100%}
+#stage canvas{display:block;width:100%;height:100%;touch-action:none}
+#bubble{position:absolute;left:calc(10px + env(safe-area-inset-left,0px));top:56px;max-width:min(360px,72vw);background:var(--hud);color:var(--hud-ink);border:1px solid var(--hud-line);border-radius:14px;padding:8px 11px;font-size:13.5px;line-height:1.5;box-shadow:0 8px 24px rgba(0,0,0,.32);z-index:4;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+#bubble .who{font-weight:900;color:var(--accent);font-size:12px}
+#targetCard{position:absolute;right:calc(10px + env(safe-area-inset-right,0px));top:56px;width:196px;max-width:52vw;background:var(--hud);color:var(--hud-ink);border:1px solid var(--hud-line);border-radius:14px;padding:8px 11px;font-size:12.5px;line-height:1.55;z-index:4;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);box-shadow:0 8px 24px rgba(0,0,0,.28)}
+#targetCard h3{margin:0 0 4px;font-size:13.5px;display:flex;align-items:center;justify-content:space-between;gap:6px}
+#targetToggle{min-height:26px;border:1px solid var(--hud-line);background:var(--hud2);color:var(--hud-ink);border-radius:999px;padding:0 9px;font-size:11px;font-weight:900;flex:0 0 auto}
+#targetCard.collapsed #targetBody{display:none}
+#targetCard.collapsed{width:auto}
+#targetCard .row{display:flex;justify-content:space-between}
+.meter{height:10px;background:rgba(0,0,0,.25);border-radius:99px;overflow:hidden;margin:4px 0 8px}
+.meter>i{display:block;height:100%;background:var(--good);transition:width .25s}
+.meter.mood>i{background:var(--accent)}
+#tooltip{position:absolute;pointer-events:none;background:#111;color:#fff;border-radius:8px;padding:5px 9px;font-size:12.5px;font-weight:700;display:none;z-index:9;white-space:nowrap}
+#tooltip .ok{color:var(--good)}#tooltip .over{color:#ff8a7a}#tooltip .under{color:#ffd166}
+#fightHud{position:absolute;left:50%;transform:translateX(-50%);top:calc(10px + env(safe-area-inset-top,0px));width:min(680px,94vw);display:none;z-index:9;background:rgba(0,0,0,.38);border:1px solid rgba(255,255,255,.16);border-radius:16px;padding:10px 12px 6px;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+.hpRow{display:flex;align-items:center;gap:8px;margin-bottom:6px;font-weight:900;font-size:13px;color:#fff;text-shadow:0 1px 3px #000}
+.hpBar{flex:1;height:16px;background:rgba(0,0,0,.65);border:2px solid rgba(255,255,255,.25);border-radius:99px;overflow:hidden}
+.hpBar>i{display:block;height:100%;background:#57d977;transition:width .2s}
+.hpBar.foe>i{background:#ff5d47}
+#sprayMeter{font-size:12px;text-align:center;font-weight:800;color:#bfe8ff;text-shadow:0 1px 3px #000}
+.hairRow{display:flex;align-items:center;gap:6px;font-size:11px;font-weight:900;color:#fff;text-shadow:0 1px 3px #000;margin-top:2px}.hairBar{flex:1;height:8px;background:rgba(0,0,0,.65);border:1px solid rgba(255,255,255,.3);border-radius:99px;overflow:hidden}.hairBar>i{display:block;height:100%;background:#c98a4b;transition:width .25s}.hairBar.me>i{background:#6b4a2a}
+#toolbar{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(8px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));width:min(1020px,calc(100vw - 16px - env(safe-area-inset-left,0px) - env(safe-area-inset-right,0px)));display:flex;gap:5px;flex-wrap:wrap;align-items:center;justify-content:center;padding:6px;background:var(--hud);color:var(--hud-ink);border:1px solid var(--hud-line);border-radius:18px;z-index:10;backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);box-shadow:0 10px 28px rgba(0,0,0,.34)}
+.tool{flex:0 1 auto;border:1.5px solid var(--hud-line);background:var(--hud2);color:var(--hud-ink);border-radius:12px;padding:5px 8px;font-size:12.5px;font-weight:800;line-height:1.2;min-height:38px}
+.tool small{display:block;font-weight:600;color:var(--hud-muted);font-size:10px}
+.tool.on{border-color:var(--accent);background:var(--accent);color:#241505}
+.tool.on small{color:#5b3d08}
+#guardBox{display:none;align-items:center;gap:4px}
+#guardBox.show{display:flex}
+.guard{border:1.5px solid var(--hud-line);background:var(--hud2);color:var(--hud-ink);border-radius:9px;padding:5px 8px;font-weight:800;font-size:12.5px;min-height:34px}
+.guard.on{background:var(--accent);color:#241505;border-color:var(--accent)}
+.actBtn{border-radius:12px;border:1.5px solid var(--hud-line);background:var(--hud2);color:var(--hud-ink);font-weight:900;padding:6px 11px;font-size:13px;min-height:38px}
+#finishBtn{background:var(--accent2);border-color:var(--accent2);color:#fff}
+#hintBar{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(118px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));max-width:min(860px,calc(100vw - 24px));font-size:11.5px;line-height:1.45;color:#fff;background:rgba(0,0,0,.48);border:1px solid rgba(255,255,255,.14);padding:5px 12px;border-radius:999px;z-index:6;text-align:center;pointer-events:none;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#fightPad{position:absolute;right:10px;bottom:calc(12px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));display:none;gap:8px;z-index:6;flex-wrap:wrap;justify-content:flex-end;max-width:58vw;pointer-events:none}
+#fightPad button{pointer-events:auto}
+#fightPad button{width:56px;height:56px;border-radius:50%;border:2px solid rgba(255,255,255,.35);background:rgba(0,0,0,.6);color:#fff;font-weight:900;font-size:15px}
+#fightPad button:active{transform:scale(.92);background:rgba(255,176,46,.85);color:#241505}
+#movePad{position:absolute;left:14px;bottom:calc(12px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));display:none;z-index:7;flex-direction:column;align-items:center;gap:6px;touch-action:none;user-select:none;-webkit-user-select:none}
+#joyBase{position:relative;width:132px;height:132px;border-radius:50%;background:rgba(10,10,12,.42);border:2px solid rgba(255,255,255,.38);box-shadow:inset 0 0 0 10px rgba(255,255,255,.05),0 8px 24px rgba(0,0,0,.35);touch-action:none}
+#joyBase::before{content:"";position:absolute;inset:18px;border-radius:50%;border:1px dashed rgba(255,255,255,.22)}
+#joyBase::after{content:"▲";position:absolute;left:50%;top:6px;transform:translateX(-50%);font-size:10px;color:rgba(255,255,255,.55)}
+#joyKnob{position:absolute;left:50%;top:50%;width:58px;height:58px;margin:-29px 0 0 -29px;border-radius:50%;background:radial-gradient(circle at 35% 30%,rgba(255,255,255,.95),rgba(255,255,255,.18) 42%),rgba(30,30,34,.88);border:2px solid rgba(255,255,255,.65);box-shadow:0 6px 16px rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;color:#fff;font-size:18px;will-change:transform;touch-action:none}
+#joyKnob::before{content:"✥";opacity:.85}
+#movePad.active #joyKnob{background:radial-gradient(circle at 35% 30%,#ffe9a8,#ffb02e 55%,#d97a06);color:#241505;border-color:#fff}
+#joyLabel{font-size:11px;font-weight:900;letter-spacing:.12em;color:#fff;text-shadow:0 1px 4px #000;background:rgba(0,0,0,.45);padding:3px 10px;border-radius:999px}
+@media (max-width:640px){#joyBase{width:124px;height:124px}#joyKnob{width:56px;height:56px;margin:-28px 0 0 -28px}}
+.overlay{position:absolute;inset:0;background:rgba(12,8,5,.78);display:none;align-items:center;justify-content:center;z-index:20;padding:14px;overflow:hidden}
+.overlay.show{display:flex}
+.card{background:var(--panel);color:var(--ink);border:2px solid var(--line);border-radius:18px;max-width:560px;width:100%;max-height:100%;overflow:auto;padding:20px 22px}
+.card h1{margin:0 0 6px;font-size:30px}.card h2{margin:0 0 8px;font-size:22px}
+.card p{line-height:1.65;font-size:14.5px}
+.bigBtn{background:var(--accent);border:none;color:#241505;font-weight:900;font-size:17px;border-radius:12px;padding:12px 22px;width:100%;margin-top:10px}
+.ghostBtn{background:var(--btn);border:2px solid var(--line);color:var(--ink);font-weight:800;border-radius:12px;padding:10px 18px;width:100%;margin-top:8px}
+.scoreRow{display:flex;justify-content:space-between;border-bottom:1px dashed var(--line);padding:6px 0;font-size:14.5px}
+.stars{font-size:26px;color:var(--accent);letter-spacing:3px}
+.quote{background:var(--panel2);border-radius:12px;padding:10px 12px;font-size:14px;line-height:1.6;margin-top:10px}
+table.help{width:100%;border-collapse:collapse;font-size:13.5px}
+table.help td{padding:5px 4px;border-bottom:1px dashed var(--line);vertical-align:top}
+table.help td:first-child{font-weight:900;white-space:nowrap;width:92px}
+#toast{position:absolute;left:50%;top:calc(58px + env(safe-area-inset-top,0px));transform:translateX(-50%);background:rgba(17,17,17,.87);color:#fff;padding:8px 16px;border-radius:99px;font-weight:900;font-size:14px;display:none;z-index:15;pointer-events:none;text-align:center;max-width:92vw}
+@media (max-width:720px){.tool small{display:none}.tool{padding:5px 7px;font-size:12px}.actBtn{padding:6px 8px;font-size:12px}#hintBar{display:none}.brand{font-size:13px}.chip{font-size:11px;padding:3px 3px}#bubble{top:98px;max-width:58vw;font-size:12.5px;padding:7px 9px}#targetCard{top:98px;width:168px;font-size:11.5px;padding:7px 9px}#toolbar{border-radius:16px;padding:5px;gap:4px}#toast{top:calc(108px + env(safe-area-inset-top,0px))}}
+.dmgFloat{position:absolute;z-index:14;pointer-events:none;font-weight:1000;color:#fff;text-shadow:0 2px 0 #000,0 0 14px rgba(255,80,40,.9);animation:dmgUp .75s ease-out forwards;white-space:nowrap}
+.dmgFloat.crit{color:#ffe14d;font-size:28px}.dmgFloat.small{font-size:16px;color:#bfe8ff}.dmgFloat.hurt{color:#ff8a7a}
+@keyframes dmgUp{0%{transform:translate(-50%,0) scale(.6) rotate(-4deg);opacity:0}15%{opacity:1;transform:translate(-50%,-14px) scale(1.25) rotate(2deg)}100%{transform:translate(-50%,-72px) scale(1) rotate(0);opacity:0}}
+#hitFlash{position:absolute;inset:0;pointer-events:none;background:radial-gradient(circle,transparent 40%,rgba(255,40,20,.45));opacity:0;z-index:8;transition:opacity .08s}
+#comboLab{position:absolute;right:14px;top:96px;z-index:9;display:none;text-align:right;color:#ffe14d;font-weight:1000;font-size:28px;text-shadow:0 2px 0 #000,0 0 18px rgba(255,160,0,.8);transform:rotate(3deg)}
+#comboLab small{display:block;font-size:12px;color:#fff;letter-spacing:.15em}
+#fightBanner{position:absolute;left:50%;top:38%;transform:translate(-50%,-50%) scale(.7);z-index:12;font-size:clamp(34px,8vw,72px);font-weight:1000;color:#ffe14d;text-shadow:0 4px 0 #c1271a,0 0 30px rgba(255,120,0,.9);opacity:0;pointer-events:none;white-space:nowrap}
+#fightBanner.pop{animation:bannerPop .9s ease-out forwards}
+@keyframes bannerPop{0%{opacity:0;transform:translate(-50%,-50%) scale(.5) rotate(-6deg)}25%{opacity:1;transform:translate(-50%,-50%) scale(1.15) rotate(2deg)}70%{opacity:1}100%{opacity:0;transform:translate(-50%,-60%) scale(1)}}
+.fxFloat{position:absolute;z-index:14;pointer-events:none;font-weight:1000;font-size:17px;color:#fff;text-shadow:0 2px 0 #000,0 0 12px rgba(0,0,0,.4);animation:fxUp .95s ease-out forwards;white-space:nowrap;transform:translateX(-50%)}
+.fxFloat.good{color:#8dff9a}.fxFloat.info{color:#9adcff}.fxFloat.warn{color:#ffd166}.fxFloat.bad{color:#ff8a7a}
+@keyframes fxUp{0%{opacity:0;transform:translate(-50%,6px) scale(.8)}18%{opacity:1;transform:translate(-50%,-8px) scale(1.08)}100%{opacity:0;transform:translate(-50%,-64px) scale(1)}}
+#toolInfo{margin-top:6px;font-size:12px;line-height:1.5;border-top:1px dashed var(--hud-line);padding-top:6px}
+#toolInfo b{color:var(--accent)}
+#chainInfo{margin-top:5px;font-size:11.5px;line-height:1.5}
+.cstep{display:inline-block;padding:1px 7px;border-radius:99px;border:1px solid var(--hud-line);margin:2px 2px 0 0;font-size:11px;font-weight:800}
+.cstep.done{background:var(--good);color:#0c2b12;border-color:transparent}
+.cstep.miss{opacity:.72}
+#chainWarn{color:var(--accent);font-weight:800;margin-top:4px;font-size:11.5px}
+@media (prefers-reduced-motion: reduce){.dmgFloat{animation-duration:.01s}.fxFloat{animation-duration:.01s}#fightBanner.pop{animation-duration:.01s}}
+@media (max-height:500px){#hintBar{display:none}#bubble{max-width:44vw}}
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="stageWrap">
+    <div id="stage"></div>
+    <div id="topbar">
+    <div class="brand">✂️ 剪到<span>開打</span></div>
+    <div class="chip">📅 第 <b id="dayLab">1</b> 天</div>
+    <div class="chip">👤 <b id="custLab">—</b></div>
+    <div class="chip">💰 <b id="moneyLab">$0</b></div>
+    <div class="chip">⏱️ <b id="timeLab">150</b> 秒</div>
+    <div class="chip" id="phaseLab">等待開門…</div>
+    <button id="hudToggle" type="button" aria-label="收起或顯示介面">收起介面</button>
+    </div>
+    <div id="bubble"><div class="who" id="bubbleWho">老闆娘</div><div id="bubbleText">歡迎來到百元快剪！剪得好便能收錢，剪得不好……客人會與你開打的。</div></div>
+    <div id="targetCard">
+      <h3><span>🎯 目標髮型</span><button id="targetToggle" type="button">收起</button></h3>
+      <div id="targetBody">
+      <div id="targetRows"></div>
+      <div style="margin-top:6px;font-weight:800">客人心情</div>
+      <div class="meter mood"><i id="moodBar" style="width:100%"></i></div>
+      <div style="font-weight:800">完成度</div>
+      <div class="meter"><i id="progBar" style="width:0%"></i></div>
+      <div id="wetLab" style="font-weight:800;color:#7ec8ff"></div>
+      <div id="toolInfo"></div>
+      <div id="chainInfo"></div>
+      </div>
+    </div>
+    <div id="fightHud">
+      <div class="hpRow"><span>💈 你</span><div class="hpBar"><i id="hpMe" style="width:100%"></i></div><span id="hpMeNum">100</span></div>
+      <div class="hpRow"><span id="foeName">😡 客人</span><div class="hpBar foe"><i id="hpFoe" style="width:100%"></i></div><span id="hpFoeNum">100</span></div>
+      <div id="sprayMeter">定型噴霧必殺：蓄力中…</div>
+      <div class="hairRow"><span>客人頭髮</span><div class="hairBar"><i id="hairFoe" style="width:100%"></i></div><span id="hairFoeNum">88</span><span style="margin-left:8px">你的頭髮</span><div class="hairBar me"><i id="hairMe" style="width:100%"></i></div><span id="hairMeNum">56</span></div>
+      <div id="escapeLab" style="display:none;text-align:center;font-weight:1000;color:#ffe14d;font-size:13px;text-shadow:0 1px 3px #000"></div>
+    </div>
+    <div id="tooltip"></div>
+    <div id="hitFlash"></div><div id="comboLab">0<small>連擊 COMBO</small></div><div id="fightBanner"></div>
+    <div id="toast"></div>
+    <div id="movePad" aria-label="虛擬搖桿"><div id="joyBase"><div id="joyKnob"></div></div><div id="joyLabel">虛擬搖桿 · 移動</div></div>
+    <div id="fightPad"><button data-act="light">剪</button><button data-act="heavy">旋</button><button data-act="upper">挑</button><button data-act="block">擋</button><button data-act="dash">閃</button><button data-act="spray">噴</button></div>
+    <div class="overlay show" id="introOverlay"><div class="card">
+      <h1>✂️ 剪到開打</h1>
+      <p>百元快剪店開業！你是全店唯一的髮型師。用<b>拖剪</b>親手為客人剪出目標髮型：按住滑鼠／手指在頭髮上拖動，掃到哪一塊便剪哪一塊，逐塊看着厘米數來剪。</p>
+      <p>剪得好：收錢取小費 ⭐<br/>剪得不好（總分 &lt; 50、心情爆發、剃出洞、瀏海剪至只剩 0.3cm 以下）：客人立即掀桌，店鋪變成擂台 —— <b>3D 開打！</b>打贏才能離開；打輸會被客人反剪一個社會性死亡頭，還要扣錢。</p>
+      <table class="help">
+        <tr><td>✂️ 拖剪</td><td>左鍵／手指按住在頭髮上拖行來剪；拖動空白位置轉動鏡頭。頭髮由百多束細髮束密鋪成一層完整覆蓋，剪短會先變薄變稀疏、逐漸露出圓頭顱的頭皮</td></tr>
+        <tr><td>Q / E</td><td>轉動椅子與視角（手機按 ⟲ ⟳ 按鈕）</td></tr>
+        <tr><td>1 – 7</td><td>換工具：梳、噴水、剪刀、電剪、剃刀、吹風機、吸頭機，各有專屬作用（按鈕上有用途標籤，右側目標卡會顯示所選工具的用途與當前狀態）</td></tr>
+        <tr><td>🔗 工具鏈</td><td>梳順 → 噴水 → 剪／推 → 剃刀修邊 → 吹風定型 → 吸走碎髮：順序做齊在驗收單有工具鏈加成。未梳順便剪會滑手多剪；剃刀只宜在兩鬢／後腦接近目標時修邊，用錯位置心情大跌；未吹風定型，整齊分上限 70、心情分上限 85；未吸走碎髮，乾淨分上限 68</td></tr>
+        <tr><td>電剪檔位</td><td>0.6 / 0.9 / 1.2 / 2.0 / 3.0 cm，一推到底</td></tr>
+        <tr><td>Tab 按住</td><td>目標鬼影對照，放開即收起，不能長時間開啟作弊</td></tr>
+        <tr><td>打到甩髮</td><td>格鬥擊中會整束打甩頭髮，地上會留下一陣；頭髮餘量顯示在血條下方。把客人打至完全光頭，他會掩面崩潰投降，直接滑稽結算。你本人也會被打甩頭髮，愈禿客人打得愈痛。</td></tr>
+        <tr><td>客人逃跑</td><td>客人血量跌至四成或以下時會大喊逃跑（跌穿門檻的一擊不會直接要他的命，必定先觸發逃跑），衝出店門跑到街上。用搖桿／WASD 追出去繼續打：在街上打倒他算追捕成功；讓他跑到街道盡頭或拖完逃跑時間，他便逃走成功，不付款並輕扣名聲。</td></tr>
+        <tr><td>路人</td><td>街上與店內有路人圍觀，攻擊可以誤中他們：帽子飛起、跌坐、尖叫逃跑，個別路人會擲回雨傘或報紙。誤傷路人只會輕扣名聲，不會得分，請手下留情。</td></tr>
+        <tr><td>開打時</td><td>電腦：WASD 移動 · J 剪刀三連刺（連按出連招）· K 旋風梳（範圍重擊）· U 挑飛擊（易擊倒）· L 毛巾格擋（準時格擋可完美反彈）· Shift 閃避 · 空白鍵 噴霧必殺<br/>手機：左下角<b>虛擬搖桿</b>移動，右下角按鈕出招：剪＝連刺、旋＝旋風、挑＝挑飛、擋、閃、噴</td></tr>
+      </table>
+      <p style="color:var(--muted);font-size:13px">小提示：先梳順、再噴濕才剪最準確（未梳順的髮束剪時很容易滑手多剪）；收尾要用吹風機定型解除整齊上限，再用吸頭機吸走碎髮，否則「乾淨」分數會封頂；客人會突然動一動，手震時那一刀很容易滑到旁邊一塊。</p>
+      <button class="bigBtn" id="startBtn">開門營業！</button>
+    </div></div>
+    <div class="overlay" id="receiptOverlay"><div class="card" id="receiptCard"></div></div>
+    <div class="overlay" id="endOverlay"><div class="card" id="endCard"></div></div>
+  <div id="toolbar">
+    <button class="tool" data-tool="comb">🪮 梳<small>1 · 梳順防滑手</small></button>
+    <button class="tool" data-tool="spray">💦 噴水<small>2 · 濕髮更準確</small></button>
+    <button class="tool on" data-tool="scissors">✂️ 剪刀<small>3 · 精細逐少修剪</small></button>
+    <button class="tool" data-tool="clipper">🔌 電剪<small>4 · 快速推至檔位</small></button>
+    <button class="tool" data-tool="razor">🪒 剃刀<small>5 · 修邊頸線・高風險</small></button>
+    <button class="tool" data-tool="dryer">🌬️ 吹風機<small>6 · 定型解除整齊上限</small></button>
+    <button class="tool" data-tool="vacuum">🌀 吸頭機<small>7 · 吸走碎髮定乾淨</small></button>
+    <div id="guardBox"><span style="font-size:12px;font-weight:800">檔位</span></div>
+    <button class="actBtn" id="rotL">⟲</button>
+    <button class="actBtn" id="rotR">⟳</button>
+    <button class="actBtn" id="ghostBtn">👻 鬼影</button>
+    <button class="actBtn" id="finishBtn">✅ 完成驗收</button>
+  </div>
+  <div id="hintBar">工具鏈：梳順 → 噴水 → 剪／推 → 剃刀修邊 → 吹風定型 → 吸走碎髮。未梳順剪髮易滑手；未定型整齊上限 70；未吸碎髮乾淨上限 68。</div>
+  </div>
+</div>
+<script>
+"use strict";
+/* ================================================================
+   《剪到開打》模塊化源碼（單檔多模塊，邊界清楚可獨立改/測）
+   M1 DATA 客人數據 | M2 AUDIO 音效 | M3 STATE 狀態
+   M4 SCENE 3D場景/人物/頭髮 | M5 HAIR 拖剪引擎 | M6 SCORE 計分
+   M7 FIGHT 格鬥引擎 | M8 UI 介面 | M9 FLOW 流程控制
+   ================================================================ */
+/* ================= M1 · DATA ================= */
+var ZONES=[{id:"fringe",name:"瀏海"},{id:"top",name:"頭頂"},{id:"left",name:"左鬢"},{id:"right",name:"右鬢"},{id:"back",name:"後腦"}];
+var ZONE_NAME={}; ZONES.forEach(function(z){ZONE_NAME[z.id]=z.name;});
+var CUSTOMERS=[
+ {id:"ajie",name:"阿傑",age:22,job:"大四學生",diff:1,price:100,styleName:"清爽男大短髮",ask:"修一點便好，不要剪到我認不出自己。",skin:0xf2c89b,shirt:0x4a7dd4,pants:0x33415e,hairColor:0x232022,hair:{topW:0.20,fringeW:0.19,sideW:0.18,fluff:1,topLen:0.38,fringeLen:0.5,sideLen:0.9},start:{fringe:5.2,top:6.0,left:4.6,right:4.6,back:5.0},target:{fringe:2.0,top:3.0,left:1.2,right:1.2,back:1.5},fight:{style:"student",hp:65,speed:1.3,projColor:0xd94f3d,projName:"課本"},lines:{good:"可以可以，洗一洗應該就……可以了。",mid:"嗯……與我想像的有一點出入。",bad:"你……你對我的頭做了甚麼？！",fightStart:"我明天要拍畢業照的！與你拼了！",escape:"我不打了！我要回家，也要保住剩下的頭髮！"},quips:["右鬢角還很長，像一條 Wi-Fi 天線。","瀏海這個弧度，是在致敬海浪嗎？","後腦那塊凸起，是留下來裝腦的嗎？"]},
+ {id:"meihua",name:"美華姨",age:56,job:"菜攤老闆",diff:2,price:100,styleName:"清涼蓬蓬短髮",ask:"剪清涼一點，回去賣菜不要讓頭感到悶熱。",skin:0xe8b184,shirt:0xd94f70,pants:0x5e3348,hairColor:0x4a3a30,hair:{topW:0.21,fringeW:0.22,sideW:0.20,bun:true,grey:0.35,greyColor:0x9a958c,sweep:0.55,curl:1,fluff:0.85,topLen:0.36,fringeLen:0.48,sideLen:0.95},start:{fringe:6.5,top:7.5,left:6.0,right:6.0,back:6.8},target:{fringe:3.5,top:4.5,left:3.0,right:3.0,back:3.5},fight:{style:"auntie",hp:88,speed:1.15,projColor:0xff8ab0,projName:"拖鞋"},lines:{good:"有水準！一百元有三百元的樣子！",mid:"嗯……回去多照幾次鏡子再說。",bad:"我賣了三十年菜，從未試過如此丟臉！",fightStart:"我的手袋打人很痛的！受死吧！",escape:"不打了不打了！我要去菜市場，頭髮也不要了！"},quips:["左邊蓬鬆、右邊塌下，你是否分開兩天剪的？","頭頂那撮翹起，連菜也會笑我的。","後腦薄得透光，轉身時客人以為在下雨。"]},
+ {id:"guanyu",name:"冠宇",age:19,job:"明天入伍",diff:2,price:100,styleName:"標準三分頭",ask:"明天入伍，剪得最均勻便好，不要有凸出的地方。",skin:0xf5cf9f,shirt:0x5da85f,pants:0x3d4a35,hairColor:0x1f1a14,hair:{topW:0.21,fringeW:0.23,sideW:0.19,thick:true,fluff:0.45,topLen:0.34,fringeLen:0.58,sideLen:0.85},start:{fringe:5.0,top:5.6,left:4.4,right:4.4,back:4.8},target:{fringe:0.9,top:0.9,left:0.9,right:0.9,back:0.9},fight:{style:"recruit",hp:72,speed:1.4,projColor:0x8a94a6,projName:"軍帽"},lines:{good:"就是這種感覺！班長應該不會責罵我。",mid:"班長……會不會叫我重剪……",bad:"我可以延遲入伍嗎？延到它長回來……",fightStart:"我的頭都沒有了，沒有甚麼好輸的了！衝呀！",escape:"報告班長，我先撤退！這間店太危險了！"},quips:["全連只有我一個被要求戴着帽子睡覺。","這個頭，太陽曬下來會反光照到旁邊的人。","凸出的那塊不剪走，在操場跑步會失去平衡的。"]}
+];
+var GUARDS=[0.6,0.9,1.2,2.0,3.0];
+/* ================= M2 · AUDIO ================= */
+var AudioFX=(function(){
+ var ctx=null;
+ function ac(){ if(!ctx){ try{ ctx=new (window.AudioContext||window.webkitAudioContext)(); }catch(e){} } if(ctx&&ctx.state==="suspended") ctx.resume(); return ctx; }
+ function blip(f,d,type,v,slide){ var c=ac(); if(!c) return; var o=c.createOscillator(),g=c.createGain(); o.type=type||"square"; o.frequency.setValueAtTime(f,c.currentTime); if(slide) o.frequency.exponentialRampToValueAtTime(Math.max(30,f+slide),c.currentTime+d); g.gain.setValueAtTime(v||0.06,c.currentTime); g.gain.exponentialRampToValueAtTime(0.001,c.currentTime+d); o.connect(g); g.connect(c.destination); o.start(); o.stop(c.currentTime+d); }
+ function noise(d,v,ff){ var c=ac(); if(!c) return; var len=Math.floor(c.sampleRate*d),buf=c.createBuffer(1,len,c.sampleRate),dd=buf.getChannelData(0); for(var i=0;i<len;i++) dd[i]=(Math.random()*2-1)*(1-i/len); var s=c.createBufferSource(); s.buffer=buf; var f=c.createBiquadFilter(); f.type="highpass"; f.frequency.value=ff||3000; var g=c.createGain(); g.gain.value=v||0.12; s.connect(f); f.connect(g); g.connect(c.destination); s.start(); }
+ return {
+  snip:function(){ noise(0.07,0.15,2500); blip(1400,0.05,"square",0.03,-800); },
+  buzz:function(){ blip(120,0.1,"sawtooth",0.05,20); },
+  spraySnd:function(){ noise(0.18,0.05,5000); },
+  comb:function(){ noise(0.09,0.05,1200); },
+  vacuumSnd:function(){ blip(90,0.18,"sawtooth",0.06,60); },
+  dryer:function(){ noise(0.25,0.06,900); },
+  hit:function(){ noise(0.08,0.2,500); blip(180,0.1,"square",0.08,-100); },
+  hurt:function(){ blip(300,0.15,"sawtooth",0.07,-180); },
+  alarm:function(){ blip(880,0.12,"square",0.07); setTimeout(function(){blip(880,0.12,"square",0.07);},150); },
+  coin:function(){ blip(1200,0.08,"square",0.05); setTimeout(function(){blip(1800,0.14,"square",0.05);},80); },
+  cry:function(){ blip(600,0.3,"sine",0.06,-250); },
+  win:function(){ [523,659,784,1046].forEach(function(f,i){ setTimeout(function(){blip(f,0.16,"square",0.05);},i*110); }); }
+ };
+})();
+/* ================= M3 · STATE ================= */
+var G={ phase:"intro", custIdx:0, money:0, rep:100, tool:"scissors", guard:1.2, wet:false, wetTimer:0, cleaned:false, loose:0, combedCount:0, mood:100, timeLeft:150, catastrophic:false, catReason:"", score:null, results:[], dried:false, sprayUsed:false, cutDone:false, edgedZones:{}, chainOrder:[] };
+function currentCust(){ return CUSTOMERS[G.custIdx]; }
+/* 工具鏈：記錄每個步驟首次完成的先後次序，計分時按標準次序（梳→噴水→剪→修邊→定型→吸碎髮）核對 */
+function chainStep(s){ if(G.chainOrder.indexOf(s)===-1) G.chainOrder.push(s); }
+function clamp(v,a,b){ return Math.max(a,Math.min(b,v)); }
+/* ================= M4 · SCENE (Three.js) ================= */
+var Scene3D=(function(){
+ var renderer,scene,camera,clock;
+ var orbitAngle=0.55, orbitDist=4.4, orbitH=2.3;
+ var customerGroup=null, hairGroup=null, ghostGroup=null, chairGroup=null, barberGroup=null;
+ var hairBlocks=[], looseMeshes=[];
+ var shakeT=0;
+ function mat(c){ return new THREE.MeshLambertMaterial({color:c}); }
+ function box(w,h,d,c,x,y,z,parent){ var m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat(c)); m.position.set(x||0,y||0,z||0); (parent||scene).add(m); return m; }
+ function blob(r,x,z,parent){ var m=new THREE.Mesh(new THREE.CircleGeometry(r,18),new THREE.MeshBasicMaterial({color:0x000000,transparent:true,opacity:0.25})); m.rotation.x=-Math.PI/2; m.position.set(x,0.02,z); (parent||scene).add(m); return m; }
+ /* === 人頭形狀：圓潤橢球頭顱（略拉長）、下半收窄成下顎／下巴、額頭與鼻樑輕微過渡 ===
+    頭中心在 figure 座標 (0,1.68,0)，半徑 Rx=0.30、Ry=0.354（拉長）、Rz=0.30，下半按 taper 收窄。
+    以下曲面函數供所有頭髮根部定位，確保髮束貼住頭形曲面生長，不浮空、不插穿。 */
+ function headRadiusAtY(y){ var ry=(y-1.68)/0.354; var r=0.30*Math.sqrt(Math.max(0,1-ry*ry)); if(y<1.68){ var tt=Math.max(0,Math.min(1,(1.68-y)/0.354)); r*=(1-0.18*Math.pow(tt,1.5)); } return r; }
+ function headSurfY(x,z){ var q=1-(x/0.30)*(x/0.30)-(z/0.30)*(z/0.30); return 1.68+0.354*Math.sqrt(Math.max(0,q)); }
+ function headSurfFront(x,y){ var r=headRadiusAtY(y); return Math.sqrt(Math.max(0.0009,r*r-x*x)); }
+ function headSurfSide(z,y){ var r=headRadiusAtY(y); return Math.sqrt(Math.max(0.0009,r*r-z*z)); }
+ function makeHeadMesh(skin){
+  var geo=new THREE.SphereGeometry(0.30,14,11);
+  var pos=geo.attributes.position; var v=new THREE.Vector3();
+  for(var hi=0;hi<pos.count;hi++){ v.fromBufferAttribute(pos,hi); var ny=v.y/0.30; var hx=v.x, hy=v.y*1.18, hz=v.z;
+   if(ny<0){ var tp=-ny; hx*= (1-0.36*Math.pow(tp,1.5)); hz*= (1-0.30*Math.pow(tp,1.5)); if(ny<-0.82) hy*=0.94; }
+   else { hx*= (1-0.04*ny); }
+   if(hz>0 && ny>-0.2 && ny<0.7) hz+=0.010*(1-Math.abs(ny-0.25));
+   pos.setXYZ(hi,hx,hy,hz);
+  }
+  geo.computeVertexNormals();
+  return new THREE.Mesh(geo,mat(skin));
+ }
+ function buildFigure(cfg,apron){
+  var g=new THREE.Group();
+  var torso=box(0.62,0.72,0.36,cfg.shirt,0,1.02,0,g);
+  var legL=box(0.2,0.62,0.2,cfg.pants,-0.17,0.36,0,g);
+  var legR=box(0.2,0.62,0.2,cfg.pants,0.17,0.36,0,g);
+  /* 手臂以肩部為軸心，方便揮動 */
+  function makeArm(side){
+   var pivot=new THREE.Group(); pivot.position.set(side*0.42,1.32,0); g.add(pivot);
+   var a=box(0.16,0.6,0.16,cfg.shirt,0,-0.24,0,pivot);
+   var hand=box(0.15,0.15,0.15,cfg.skin,0,-0.52,0,pivot);
+   return pivot;
+  }
+  var armL=makeArm(-1), armR=makeArm(1);
+  var headG=new THREE.Group(); headG.position.set(0,1.68,0); g.add(headG);
+  var neck=new THREE.Mesh(new THREE.CylinderGeometry(0.105,0.125,0.24,10),mat(cfg.skin)); neck.position.set(0,-0.37,0); headG.add(neck);
+  headG.add(makeHeadMesh(cfg.skin));
+  [-1,1].forEach(function(es){ var ear=new THREE.Mesh(new THREE.SphereGeometry(0.055,7,6),mat(cfg.skin)); ear.scale.set(0.45,0.85,0.65); ear.position.set(es*0.288,-0.01,0); headG.add(ear); });
+  var nose=new THREE.Mesh(new THREE.SphereGeometry(0.042,7,6),mat(cfg.skin)); nose.scale.set(0.75,1.35,0.95); nose.position.set(0,-0.03,0.288); headG.add(nose);
+  [-1,1].forEach(function(es){ var eye=new THREE.Mesh(new THREE.SphereGeometry(0.034,7,6),mat(0x222222)); eye.scale.set(1,1.15,0.45); eye.position.set(es*0.108,0.055,0.266); headG.add(eye); });
+  var mouth=box(0.11,0.035,0.02,0x8a4b2a,0,-0.155,0.238,headG);
+  if(apron) box(0.5,0.55,0.05,0x222831,0,1.0,0.21,g);
+  g.userData.armL=armL; g.userData.armR=armR; g.userData.head=headG; g.userData.torso=torso; g.userData.legL=legL; g.userData.legR=legR; g.userData.mouth=mouth;
+  g.userData.idleSeed=Math.random()*10; g.userData.animT=0;
+  return g;
+ }
+ function resetFigurePose(fig){
+  if(!fig) return; var u=fig.userData;
+  if(u.armL){u.armL.rotation.set(0,0,0.08);} if(u.armR){u.armR.rotation.set(0,0,-0.08);}
+  if(u.head) u.head.rotation.set(0,0,0);
+  if(u.legL) u.legL.rotation.set(0,0,0); if(u.legR) u.legR.rotation.set(0,0,0);
+  fig.rotation.x=0; fig.rotation.z=0;
+ }
+ function idleAnimate(fig,dt,t,amp){
+  if(!fig) return; var u=fig.userData; var s=u.idleSeed||0; amp=amp||1;
+  var br=Math.sin(t*1.7+s)*0.018*amp;
+  if(u.torso) u.torso.scale.y=1+br;
+  if(u.head){ u.head.rotation.z=Math.sin(t*0.9+s)*0.045*amp; u.head.rotation.x=Math.sin(t*1.3+s*2)*0.035*amp; u.head.position.y=1.68+Math.sin(t*1.7+s)*0.012*amp; }
+  if(u.armL && !u.armBusy) u.armL.rotation.x=Math.sin(t*1.7+s)*0.07*amp;
+  if(u.armR && !u.armBusy) u.armR.rotation.x=Math.sin(t*1.7+s+1)*0.07*amp;
+  if(u.legL) u.legL.rotation.x=Math.sin(t*0.8+s)*0.02*amp;
+ }
+ function hairLen(cm){ return 0.07+cm*0.055; }
+ /* 細密髮束造型（比照原作 Last Snip）：每頭約 80–95 束細小髮束組成完整髮型，
+    每束長度／角度／粗細皆有隨機差異，邊緣參差毛躁；瀏海由一排參差短髮束組成鋸齒邊。
+    髮束按分區（瀏海／頭頂／左鬢／右鬢／後腦）分組：每束長度跟該區目前 cm 長度縮放，
+    剪短時除了變短還會變稀疏——每束有自己的「稀疏門檻」，部分髮束先消失露頭皮，
+    頭頂中央的髮束門檻最高（最先消失），模仿原作漸進變薄、頭頂中央先露皮的效果。
+    幾何：共享的 4 面錐體（原點在髮根、尖端朝外），全場共用同一幾何與每色一材質，低多邊形。 */
+ var _sheetGeos={};
+ function sheetGeo(w){
+  var key=Math.round((w||0.2)*100);
+  if(!_sheetGeos[key]){ var g=new THREE.BoxGeometry(w||0.2,1,0.06); g.translate(0,-0.5,0); _sheetGeos[key]=g; }
+  return _sheetGeos[key];
+ }
+ function sheetMesh(color,w,len){ var m=new THREE.Mesh(sheetGeo(w),mat(color)); if(len) m.scale.y=len; return m; }
+ var _tuftGeo=null, _tuftMats={};
+ function tuftGeo(){
+  if(!_tuftGeo){ var g=new THREE.ConeGeometry(0.5,1,4,1,true); g.rotateX(Math.PI); g.translate(0,-0.5,0); _tuftGeo=g; }
+  return _tuftGeo;
+ }
+ function tuftMat(color){ if(!_tuftMats[color]) _tuftMats[color]=new THREE.MeshLambertMaterial({color:color}); return _tuftMats[color]; }
+ var DOWN_V=new THREE.Vector3(0,-1,0);
+ function tuftMesh(color,w,len){
+  var m=new THREE.Mesh(tuftGeo(),tuftMat(color));
+  m.scale.set(w||0.05,len||0.3,(w||0.05)*0.62);
+  return m;
+ }
+ /* 在 parent 上生成一束髮：根部在 (x,y,z)、朝向 (dx,dy,dz)，回傳 mesh（供理髮師／路人共用同一低面數幾何） */
+ function addTuft(parent,color,x,y,z,dx,dy,dz,w,len){
+  var m=tuftMesh(color,w,len);
+  m.position.set(x,y,z);
+  var d=new THREE.Vector3(dx,dy,dz).normalize();
+  m.quaternion.setFromUnitVectors(DOWN_V,d);
+  m.rotateY(Math.random()*Math.PI);
+  parent.add(m);
+  return m;
+ }
+ var hairZoneState=null;
+ function refreshHair(){
+  hairBlocks.forEach(function(b){
+   var zs=b.zs, ratio=zs.start>0? zs.cur/zs.start : 0;
+   var vis=!b.knocked && ratio>b.thin && zs.cur>0.05;
+   b.mesh.visible=vis;
+   if(vis) b.mesh.scale.set(b.w, hairLen(zs.cur)*b.lenMul, b.w*0.62);
+   if(b.ghost){ var gr=zs.start>0? zs.target/zs.start : 0; b.ghost.visible=gr>b.thin && zs.target>0.05; if(b.ghost.visible) b.ghost.scale.set(b.w*1.15, hairLen(zs.target)*b.lenMul, b.w*0.62*1.15); }
+  });
+ }
+ function buildHair(cust){
+  hairBlocks=[];
+  if(hairGroup) customerGroup.remove(hairGroup);
+  if(ghostGroup) customerGroup.remove(ghostGroup);
+  hairGroup=new THREE.Group(); ghostGroup=new THREE.Group(); ghostGroup.visible=false;
+  customerGroup.add(hairGroup); customerGroup.add(ghostGroup);
+  var H=cust.hair||{};
+  var fluff=(H.fluff!=null?H.fluff:0.7), curl=H.curl||0, sweep=H.sweep||0, thick=H.thick?1:0;
+  var topLen=H.topLen||1, fringeLen=H.fringeLen||1, sideLen=H.sideLen||1;
+  var zoneState={};
+  ZONES.forEach(function(z){ zoneState[z.id]={cur:cust.start[z.id],start:cust.start[z.id],target:cust.target[z.id],lastCut:0}; });
+  hairZoneState=zoneState;
+  var ghostMat=new THREE.MeshBasicMaterial({color:0x7cfc98,transparent:true,opacity:0.38});
+  function blockColor(){ return (H.grey && Math.random()<H.grey)? (H.greyColor||0x8f8a82) : cust.hairColor; }
+  function addTuftB(zone,x,y,z,dx,dy,dz,w,lenMul,thin){
+   var col=blockColor();
+   var m=tuftMesh(col,w,hairLen(zoneState[zone].cur)*lenMul);
+   m.position.set(x,y,z);
+   var d=new THREE.Vector3(dx,dy,dz).normalize();
+   m.quaternion.setFromUnitVectors(DOWN_V,d);
+   m.rotateY(Math.random()*Math.PI);
+   var zs=zoneState[zone];
+   var b={mesh:m,zone:zone,combed:false,edged:false,color:col,w:w,lenMul:lenMul,thin:thin,zs:zs,knocked:false,ghost:null};
+   Object.defineProperty(b,"cur",{get:function(){return zs.cur;},set:function(v){zs.cur=v;}});
+   Object.defineProperty(b,"target",{get:function(){return zs.target;},set:function(v){zs.target=v;}});
+   Object.defineProperty(b,"lastCut",{get:function(){return zs.lastCut;},set:function(v){zs.lastCut=v;}});
+   m.userData.block=b;
+   hairGroup.add(m); hairBlocks.push(b);
+   var gm=new THREE.Mesh(tuftGeo(),ghostMat);
+   gm.position.copy(m.position); gm.quaternion.copy(m.quaternion);
+   ghostGroup.add(gm); b.ghost=gm;
+  }
+  function R(a,b){ return a+Math.random()*(b-a); }
+  var i,k;
+  /* 不另加頭皮球：剪短／變稀疏時露出的就是人頭橢球本身的膚色曲面（下巴收窄的真頭形），不是方塊面也不是獨立貼片。
+     未剪全長時要成一層連續頭髮覆蓋：根部用均勻密鋪（黃金角螺旋／等距行列）＋加闊根部闊度，
+     令相鄰髮束根部互相重疊、無明顯空隙、不見一束束獨立拼貼；角度順頭形曲面生長方向貼落。 */
+  /* 頭頂：54 束黃金角螺旋均勻密鋪於橢球頂面，根部 y 由曲面方程計出，中央束最先變薄消失（thin 最高） */
+  var topN=54+(thick?4:0);
+  for(i=0;i<topN;i++){
+   var ga=i*2.39996, rr=Math.sqrt((i+0.5)/topN);
+   var tx=Math.cos(ga)*rr*0.245+R(-0.008,0.008), tz=Math.sin(ga)*rr*0.235+0.01+R(-0.008,0.008);
+   var ty=headSurfY(tx,tz)+0.012;
+   var sway=curl? Math.sin(ga*3+i)*0.30 : 0;
+   addTuftB("top",tx,ty,tz, tx*1.2+sway, 0.55+fluff*0.35, -0.95+tz*0.7+fluff*0.15, R(0.155,0.205), topLen*R(0.88,1.28), Math.max(0.05, 0.97-rr*0.70-Math.random()*0.12));
+  }
+  /* 瀏海：前排 22 束沿額頭弧線密排（x 按弧位、z 由曲面計出），參差鋸齒邊；後排 14 束補密額角 */
+  var frN=22+(thick?2:0);
+  for(i=0;i<frN;i++){
+   var fx=-0.205+0.41*(frN===1?0.5:i/(frN-1))+R(-0.006,0.006);
+   var fy=1.905+R(-0.012,0.018);
+   var fz=headSurfFront(fx,fy)+0.012;
+   var jag=R(0.72,1.32);
+   var sw=sweep*(0.4+ (fx+0.205)/0.41*0.9);
+   addTuftB("fringe",fx+sweep*0.06,fy,fz, sw*0.9+fx*0.35, -1, 0.18, R(0.14,0.175)+(thick?0.012:0), fringeLen*jag, R(0.12,0.68));
+  }
+  for(i=0;i<14;i++){
+   var bx=-0.19+0.38*(i/13)+R(-0.006,0.006);
+   var by=1.955+R(-0.010,0.014);
+   addTuftB("fringe",bx+sweep*0.05,by,headSurfFront(bx,by)+0.010, sweep*0.7+bx*0.3, -0.55, 0.38, R(0.13,0.165), fringeLen*R(0.62,0.95), R(0.18,0.66));
+  }
+  /* 兩側鬢角：每邊 18 束，兩行（上行貼耳上、下行貼耳側）等距密排，x 由側面曲面計出，根部重疊成片 */
+  [-1,1].forEach(function(side){
+   var zone=side<0?"left":"right";
+   for(k=0;k<18;k++){
+    var row=k<9?0:1, col=k%9;
+    var zz=-0.20+0.415*(col/8)+R(-0.008,0.008);
+    var sy=(row===0?1.935:1.845)+R(-0.010,0.010);
+    var sx=side*(headSurfSide(zz,sy)+0.012);
+    addTuftB(zone,sx,sy,zz, side*R(0.30,0.44), -1, R(-0.08,0.08), R(0.125,0.16), sideLen*R(0.82,1.22), R(0.08,0.62));
+   }
+  });
+  /* 後腦：26 束兩行等距密排覆蓋後腦曲面，z 由背面曲面計出 */
+  for(i=0;i<26;i++){
+   var brow=i<14?0:1, bcol=brow===0? i : i-14, bdiv=brow===0?13:11;
+   var bxp=-0.205+0.41*(bcol/bdiv)+R(-0.008,0.008);
+   var byy=(brow===0?1.935:1.845)+R(-0.010,0.010);
+   addTuftB("back",bxp,byy,-(headSurfFront(bxp,byy)+0.012), R(-0.08,0.08)+(curl?((i%2)?0.13:-0.13):0), -1, -R(0.30,0.44), R(0.125,0.16), R(0.85,1.22)*(H.backLen||1), R(0.08,0.62));
+  }
+  /* 髮髻（美華姨）：髮束質感髮髻——球體＋數束小髮束繞頂，非剪髮裝飾 */
+  if(H.bun){
+   var bun=new THREE.Mesh(new THREE.SphereGeometry(0.155,10,8),tuftMat(cust.hairColor)); bun.scale.set(1,0.82,1); bun.position.set(0,2.015,-0.165); hairGroup.add(bun);
+   for(i=0;i<7;i++){ var ba=i/7*Math.PI*2; addTuft(hairGroup, Math.random()<0.3?(H.greyColor||0x8f8a82):cust.hairColor, Math.cos(ba)*0.09, 2.05+Math.sin(ba)*0.045, -0.165+Math.cos(ba)*0.055, Math.cos(ba)*0.8, 0.45, Math.sin(ba)*0.5-0.4, 0.075, 0.13); }
+  }
+  refreshHair();
+  return hairBlocks;
+ }
+ function spawnLoose(x,y,z,color){
+  var m=tuftMesh(color||0x2b2118,0.09,0.12+Math.random()*0.08); m.position.set(x,y,z); m.rotation.set(Math.random()*2,Math.random()*2,Math.random()*2); scene.add(m);
+  m.userData.vx=(Math.random()-0.5)*0.7; m.userData.vy=-0.5-Math.random()*0.5; m.userData.vz=(Math.random()-0.5)*0.7;
+  looseMeshes.push(m); G.loose=Math.min(40,G.loose+1);
+  if(G.cleaned) G.cleaned=false; /* 吸完再剪出新碎髮，乾淨狀態即失效，收尾要再吸一次 */
+  if(looseMeshes.length>70){ var old=looseMeshes.shift(); scene.remove(old); }
+ }
+ function clearLoose(){ looseMeshes.forEach(function(m){scene.remove(m);}); looseMeshes=[]; G.loose=0; }
+ function removeSomeLoose(n){ var c=Math.min(n,looseMeshes.length); for(var i=0;i<c;i++){ var m=looseMeshes.shift(); scene.remove(m); } G.loose=Math.max(0,G.loose-c); return c; }
+ function setCustomer(cust){
+  if(customerGroup) scene.remove(customerGroup);
+  customerGroup=buildFigure(cust,false);
+  customerGroup.position.set(0,0.55,0);
+  scene.add(customerGroup);
+  blob(0.75,0,0,scene);
+  buildHair(cust);
+  if(chairGroup) chairGroup.visible=true;
+ }
+ function init(container){
+  renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:"high-performance"});
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.5));
+  renderer.setSize(container.clientWidth,container.clientHeight);
+  container.appendChild(renderer.domElement);
+  scene=new THREE.Scene();
+  scene.background=new THREE.Color(window.matchMedia("(prefers-color-scheme: dark)").matches?0x2b3446:0x9fd3e8);
+  camera=new THREE.PerspectiveCamera(50,container.clientWidth/Math.max(1,container.clientHeight),0.1,100);
+  clock=new THREE.Clock();
+  scene.add(new THREE.AmbientLight(0xffffff,0.78));
+  var dl=new THREE.DirectionalLight(0xfff2d8,0.6); dl.position.set(3,6,4); scene.add(dl);
+  var floor=new THREE.Mesh(new THREE.PlaneGeometry(16,16),mat(0xb08968)); floor.rotation.x=-Math.PI/2; scene.add(floor);
+  var wall=box(16,5,0.3,0xf3e2c7,0,2.5,-4.5); var wall2=box(0.3,5,12,0xe8d3ae,-5,2.5,0);
+  box(3.4,2.0,0.12,0xbfe6f2,-1.6,2.5,-4.3); /* 鏡 */
+  box(3.6,0.14,0.7,0x8a5a33,-1.6,1.35,-4.1); /* 鏡台 */
+  box(1.8,0.9,0.8,0xd94f70,3.4,0.45,-3.6); /* 收銀櫃 */
+  box(0.9,0.12,2.6,0x7a4a21,4.6,1.5,-1.5); /* 招牌板 */
+  chairGroup=new THREE.Group();
+  box(0.95,0.18,0.95,0x333a44,0,0.5,0,chairGroup);
+  box(0.95,1.0,0.16,0x333a44,0,1.05,-0.48,chairGroup);
+  box(0.22,0.5,0.22,0x777777,0,0.25,0,chairGroup);
+  box(1.1,0.08,1.1,0x555f6b,0,0.04,0,chairGroup);
+  scene.add(chairGroup);
+  barberGroup=buildFigure({skin:0xf5cf9f,shirt:0x222831,pants:0x222831},true);
+  var cap=new THREE.Mesh(new THREE.SphereGeometry(0.318,12,8,0,Math.PI*2,0,Math.PI*0.52),mat(0xffb02e)); cap.scale.set(1,0.72,1); cap.position.set(0,1.965,0); cap.rotation.x=-0.10; barberGroup.add(cap); box(0.34,0.03,0.18,0xffb02e,0,2.03,0.29,barberGroup); barberGroup.userData.cap=cap;
+  barberGroup.position.set(1.7,0,1.3); barberGroup.rotation.y=-0.7;
+  scene.add(barberGroup); blob(0.55,1.7,1.3);
+  /* 等候椅＋盆栽裝飾 */
+  box(1.6,0.5,0.6,0x4a7dd4,-3.8,0.25,-3.9); box(0.5,0.8,0.5,0xb5651d,4.4,0.4,2.8); box(0.7,0.7,0.7,0x3f9e4d,4.4,1.15,2.8);
+  buildStreet();
+  updateCamera();
+ }
+ var streetGroup=null;
+ function buildStreet(){
+  streetGroup=new THREE.Group(); scene.add(streetGroup);
+  var S=function(w,h,d,c,x,y,z){ return box(w,h,d,c,x,y,z,streetGroup); };
+  /* 店門：門框兩柱＋門楣，中央留空讓客人衝出去 */
+  S(3.4,0.5,0.35,0x8a5a33,-2.6,2.6,4.6); S(3.4,0.5,0.35,0x8a5a33,2.6,2.6,4.6);
+  S(0.35,2.6,0.35,0x8a5a33,-0.95,1.3,4.6); S(0.35,2.6,0.35,0x8a5a33,0.95,1.3,4.6);
+  S(2.2,0.35,0.4,0xffb02e,0,2.85,4.6);
+  /* 街道：路面（向 +Z 延伸）＋行人路 */
+  var road=new THREE.Mesh(new THREE.PlaneGeometry(11,19),mat(0x5a5f6b)); road.rotation.x=-Math.PI/2; road.position.set(0,0.015,14.2); streetGroup.add(road);
+  var walkL=new THREE.Mesh(new THREE.PlaneGeometry(2.4,19),mat(0x9a8f7d)); walkL.rotation.x=-Math.PI/2; walkL.position.set(-5.2,0.025,14.2); streetGroup.add(walkL);
+  var walkR=walkL.clone(); walkR.position.x=5.2; streetGroup.add(walkR);
+  for(var rz=6;rz<=22;rz+=4){ S(0.5,0.06,1.6,0xf5ead9,0,0.03,rz); }
+  /* 兩旁低多邊形樓宇與舖位 */
+  S(3.2,5.5,3,0xc9a689,-6.8,2.75,8); S(3.2,7,3,0x8fa8c8,-6.8,3.5,13.5); S(3.2,4.5,3,0xd9b8a3,-6.8,2.25,19);
+  S(3.2,6,3,0xa8c8a0,6.8,3,9); S(3.2,5,3,0xd9c98a,6.8,2.5,14.5); S(3.2,7.5,3,0xb89ac9,6.8,3.75,20);
+  S(2.6,1.1,0.3,0xd94f70,-6.6,1.4,8); S(2.6,1.1,0.3,0x4a7dd4,6.6,1.4,14.5);
+  /* 路燈 */
+  [-4.6,4.6].forEach(function(lx){ [7,13,19].forEach(function(lz){ S(0.14,2.8,0.14,0x444a55,lx,1.4,lz); S(0.4,0.25,0.4,0xffd166,lx,2.9,lz); }); });
+  /* 街道盡頭路障：紅白橫杆＋雪糕筒，逃到此處即算逃走成功 */
+  S(9,0.45,0.35,0xff5d47,0,1.0,21.2); S(9,0.3,0.3,0xffffff,0,1.55,21.2);
+  S(0.3,1.6,0.3,0x777777,-4.4,0.8,21.2); S(0.3,1.6,0.3,0x777777,4.4,0.8,21.2);
+  S(0.55,0.7,0.55,0xff7a2e,-2,0.35,20.4); S(0.55,0.7,0.55,0xff7a2e,2,0.35,20.4);
+ }
+ function updateCamera(){
+  if(G.phase==="fight"){ camera.position.set(0,5.2,8.6); camera.lookAt(0,0.8,0); return; }
+  var tx=Math.sin(orbitAngle)*orbitDist, tz=Math.cos(orbitAngle)*orbitDist;
+  camera.position.set(tx,orbitH,tz); camera.lookAt(0,1.9,0);
+ }
+ function rotate(d){ orbitAngle+=d; updateCamera(); }
+ function triggerShake(){ shakeT=0.55; }
+ var elapsed=0;
+ function animate(cb){
+  function loop(){
+   requestAnimationFrame(loop);
+   var dt=Math.min(0.05,clock.getDelta()); elapsed+=dt;
+   /* 非格鬥時：呼吸、重心搖晃、坐不住的小動作，禁止木頭企 */
+   if(G.phase!=="fight"){
+     if(customerGroup){ idleAnimate(customerGroup,dt,elapsed,1); customerGroup.position.y=0.55+Math.sin(elapsed*1.7+1)*0.012; if(Math.sin(elapsed*0.37)>0.996) customerGroup.userData.head.rotation.y=(Math.random()-0.5)*0.5; }
+     if(barberGroup){ idleAnimate(barberGroup,dt,elapsed,0.9); barberGroup.rotation.z=Math.sin(elapsed*0.8)*0.015; }
+   }
+   if(shakeT>0 && customerGroup){ shakeT-=dt; customerGroup.rotation.z=Math.sin(shakeT*40)*0.06; customerGroup.rotation.x=Math.sin(shakeT*31)*0.04; if(shakeT<=0){customerGroup.rotation.z=0;customerGroup.rotation.x=0;} }
+   for(var i=0;i<looseMeshes.length;i++){ var m=looseMeshes[i]; if(m.position.y>0.07){ m.position.x+=m.userData.vx*dt; m.position.y+=m.userData.vy*dt; m.position.z+=m.userData.vz*dt; m.rotation.x+=dt*3; } }
+   if(cb) cb(dt);
+   renderer.render(scene,camera);
+  }
+  loop();
+ }
+ function onResize(w,h){ if(!renderer) return; renderer.setSize(w,h); camera.aspect=w/Math.max(1,h); camera.updateProjectionMatrix(); }
+ return {
+  init:init, animate:animate, onResize:onResize, rotate:rotate, updateCamera:updateCamera,
+  setCustomer:setCustomer, buildHair:buildHair, spawnLoose:spawnLoose, clearLoose:clearLoose, removeSomeLoose:removeSomeLoose, triggerShake:triggerShake,
+  getHairBlocks:function(){return hairBlocks;},
+  getCustomerGroup:function(){return customerGroup;},
+  getBarberGroup:function(){return barberGroup;},
+  getChair:function(){return chairGroup;},
+  getGhost:function(){return ghostGroup;},
+  setGhost:function(v){ if(ghostGroup) ghostGroup.visible=v; },
+  getScene:function(){return scene;}, getCamera:function(){return camera;}, getRenderer:function(){return renderer;},
+  box:box, mat:mat, blob:blob, idleAnimate:idleAnimate, resetPose:resetFigurePose, getElapsed:function(){return elapsed;}, buildFigure:buildFigure, sheetMesh:sheetMesh, tuftMesh:tuftMesh, addTuft:addTuft, refreshHair:refreshHair, headSurfY:headSurfY, headSurfFront:headSurfFront, headSurfSide:headSurfSide, headRadiusAtY:headRadiusAtY, getStreet:function(){ return {doorX:0.4,doorZ:5.0,endZ:20.6,maxX:5.2,minX:-5.2,maxZ:20.6,minZ:-3.5}; }
+ };
+})();
+/* ================= M5 · HAIR 拖剪引擎 ================= */
+var HairEngine=(function(){
+ var raycaster=null, pointerDown=false, orbiting=false, lastX=0, lastY=0, hoverBlock=null;
+ var slipCooldown=0;
+ function ensureRay(){ if(!raycaster && typeof THREE!=="undefined") raycaster=new THREE.Raycaster(); }
+ function pickBlock(ev,el){
+  ensureRay(); if(!raycaster) return null;
+  var r=el.getBoundingClientRect();
+  var nx=((ev.clientX-r.left)/r.width)*2-1, ny=-((ev.clientY-r.top)/r.height)*2+1;
+  raycaster.setFromCamera({x:nx,y:ny}, Scene3D.getCamera());
+  var meshes=Scene3D.getHairBlocks().map(function(b){return b.mesh;});
+  var hits=raycaster.intersectObjects(meshes,false);
+  if(hits.length) return hits[0].object.userData.block;
+  return null;
+ }
+ function moodHit(amount,reason){
+  G.mood=clamp(G.mood-amount,0,100);
+  if(reason) UI.say(currentCust().name,reason);
+  UI.updateHUD();
+  if(G.mood<=0 && G.phase==="cut"){ G.catastrophic=true; G.catReason="客人心情爆發，當場掀桌！"; Flow.finishCut(true); }
+ }
+ function checkCatastrophic(b){
+  if(b.cur<=0.15){ G.catastrophic=true; G.catReason="剃出一個洞！整個頭穿了一個天窗！"; AudioFX.alarm(); Flow.finishCut(true); return true; }
+  if(b.zone==="fringe" && b.cur<0.3){ G.catastrophic=true; G.catReason="瀏海剪至只剩 "+b.cur.toFixed(1)+"cm，沒有了！"; AudioFX.alarm(); Flow.finishCut(true); return true; }
+  return false;
+ }
+ /* 浮動回饋節流：同一類訊息在時限內只顯示一次，拖剪時不洗版，但每一下的效果都即時可見 */
+ var fxLast={};
+ function fx(key,text,cls,ms){
+  var now=performance.now();
+  if(fxLast[key] && now-fxLast[key]<(ms||900)) return;
+  fxLast[key]=now;
+  UI.floatFx(text,cls);
+ }
+ function applyTool(b,now){
+  if(!b) return;
+  if(now-b.lastCut<110) return;
+  b.lastCut=now;
+  var cust=currentCust();
+  var wp=new THREE.Vector3(); b.mesh.getWorldPosition(wp);
+  if(G.tool==="scissors"){
+   /* 剪刀：精細逐少修剪。已梳順＋濕髮＝完全精準；未梳順大幅滑手，乾髮亦有小滑手機會 */
+   if(b.cur<=0.1) return;
+   var cut=0.45, slipKind="";
+   if(b.combed && G.wet) cut=0.4;
+   else if(!b.combed && Math.random()<0.45){ cut+=0.35; slipKind="uncombed"; }
+   else if(!G.wet && Math.random()<0.18){ cut+=0.2; slipKind="dry"; }
+   if(slipCooldown>0){ cut+=0.3; if(!slipKind) slipKind="shake"; }
+   b.cur=Math.max(0,+(b.cur-cut).toFixed(2));
+   G.cutDone=true; chainStep("cut");
+   Scene3D.refreshHair();
+   Scene3D.spawnLoose(wp.x,wp.y+0.25,wp.z,cust.hairColor);
+   AudioFX.snip();
+   if(slipKind==="uncombed") fx("slipU","未梳順，滑手多剪了！","warn",1100);
+   else if(slipKind==="dry") fx("slipD","乾髮易滑手，噴水會更準","warn",1400);
+   else if(slipKind==="shake") fx("slipS","客人郁動，滑手了！","warn",1100);
+   else fx("snip","✂️ 精準 −"+cut.toFixed(1)+"cm","good",650);
+   UI.updateHUD();
+   if(b.cur<b.target-1.0) moodHit(7,"喂喂喂！那裏剪過頭了！");
+   checkCatastrophic(b);
+  } else if(G.tool==="clipper"){
+   /* 電剪：快速大面積推短至檔位長度；未梳順有機會推歪低於檔位 */
+   if(b.cur>G.guard){
+    var slipped=false;
+    if(!b.combed && Math.random()<0.3){ b.cur=Math.max(0,+(G.guard-0.3).toFixed(2)); slipped=true; }
+    else b.cur=G.guard;
+    G.cutDone=true; chainStep("cut");
+    Scene3D.refreshHair();
+    Scene3D.spawnLoose(wp.x,wp.y+0.25,wp.z,cust.hairColor);
+    AudioFX.buzz();
+    if(slipped) fx("clipSlip","未梳順，電剪推歪了 −0.3cm！","warn",900);
+    else fx("clip","🔌 已推至 "+G.guard.toFixed(1)+"cm","good",650);
+    UI.updateHUD();
+    if(b.cur<b.target-1.0) moodHit(5,"推得這麼短的？！");
+    checkCatastrophic(b);
+   }
+  } else if(G.tool==="razor"){
+   /* 剃刀：專修邊界與頸線（左鬢／右鬢／後腦）——接近目標時逐少修邊並標記已修邊，整齊加成大；
+      用在頭頂／瀏海或離目標太遠時屬誤用：削得多、心情跌得多 */
+   if(b.cur>0.1){
+    var edgeZone=(b.zone==="left"||b.zone==="right"||b.zone==="back");
+    var gap=b.cur-b.target;
+    if(edgeZone && gap>0 && gap<=1.2){
+     b.cur=Math.max(b.target,+(b.cur-0.3).toFixed(2));
+     Scene3D.refreshHair();
+     Scene3D.spawnLoose(wp.x,wp.y+0.2,wp.z,cust.hairColor);
+     AudioFX.snip();
+     if(!b.edged){ b.edged=true; G.edgedZones[b.zone]=true; chainStep("edge"); fx("edge","🪒 "+ZONE_NAME[b.zone]+"修邊完成，整齊提升！","good",500); }
+     else fx("edge2","🪒 修邊 −0.3cm","good",700);
+     UI.updateHUD();
+    } else if(edgeZone && gap>1.2){
+     b.cur=Math.max(0,+(b.cur-0.6).toFixed(2)); Scene3D.refreshHair();
+     Scene3D.spawnLoose(wp.x,wp.y+0.2,wp.z,cust.hairColor);
+     AudioFX.snip();
+     fx("razorFar","還太長：先用剪刀／電剪剪短，再用剃刀修邊","warn",1300);
+     UI.updateHUD();
+     checkCatastrophic(b);
+    } else if(edgeZone){
+     b.cur=Math.max(0,+(b.cur-0.3).toFixed(2)); Scene3D.refreshHair();
+     AudioFX.snip();
+     fx("razorOver","⚠️ 邊界已到目標，再剃會過頭！","bad",800);
+     UI.updateHUD();
+     moodHit(6,"邊界已經夠短了，不要再剃了！");
+     checkCatastrophic(b);
+    } else {
+     b.cur=Math.max(0,+(b.cur-0.8).toFixed(2)); Scene3D.refreshHair();
+     Scene3D.spawnLoose(wp.x,wp.y+0.2,wp.z,cust.hairColor);
+     AudioFX.snip();
+     fx("razorBad","⚠️ 剃刀用錯位置（只宜修邊界），心情大跌！","bad",700);
+     UI.updateHUD();
+     moodHit(8,"剃刀不要用在頭頂和瀏海！很危險的！");
+     checkCatastrophic(b);
+    }
+   }
+  } else if(G.tool==="comb"){
+   /* 梳：逐束梳順；未梳順的髮束用剪刀／電剪時容易滑手，梳順後剪裁精準 */
+   if(!b.combed){
+    b.combed=true; G.combedCount++; chainStep("comb"); AudioFX.comb();
+    var blocks=Scene3D.getHairBlocks();
+    var ratio=blocks.length? blocks.filter(function(x){return x.combed;}).length/blocks.length : 0;
+    if(ratio>=0.99) fx("combAll","✨ 全部梳順！剪裁不再滑手","good",1500);
+    else fx("comb","🪮 已梳順，剪裁更準","good",800);
+    UI.updateHUD();
+   }
+  } else if(G.tool==="spray"){
+   /* 噴水：濕髮 30 秒，期間剪裁誤差大減；重新噴濕會令已定型的頭髮再濕，須再次吹乾定型 */
+   if(!G.wet){
+    G.wet=true; G.wetTimer=30; G.sprayUsed=true; G.dried=false; chainStep("spray"); AudioFX.spraySnd();
+    fx("spray","💦 已噴濕：30 秒內剪裁誤差大減","info",500);
+   } else {
+    G.wetTimer=30; fx("spray2","💦 已補濕，計時重置 30 秒","info",1000);
+   }
+   UI.updateHUD();
+  } else if(G.tool==="dryer"){
+   /* 吹風機：收尾定型——吹乾濕髮、解除整齊／心情分數上限、心情 +5，並吹走少量面上碎髮 */
+   var did=false;
+   if(G.wet){ G.wet=false; G.wetTimer=0; did=true; }
+   if(!G.dried){ G.dried=true; did=true; chainStep("dry"); G.mood=clamp(G.mood+5,0,100); }
+   var blown=Scene3D.removeSomeLoose(6);
+   if(did){ AudioFX.dryer(); fx("dry","🌬️ 定型完成！整齊上限解除，心情 +5"+(blown?("，吹走碎髮 "+blown+" 束"):""),"good",500); }
+   else fx("dry2","已定型"+(blown?("，再吹走碎髮 "+blown+" 束"):""),"info",1000);
+   UI.updateHUD();
+  } else if(G.tool==="vacuum"){
+   /* 吸頭機：清走全部碎髮，決定乾淨度；吸完再剪出新碎髮要再吸 */
+   AudioFX.vacuumSnd();
+   var before=G.loose;
+   if(before>0 || !G.cleaned){
+    G.cleaned=true; chainStep("vacuum"); Scene3D.clearLoose();
+    fx("vac","🌀 碎髮已清走 "+before+" 束，乾淨度拉滿！","good",450);
+   } else fx("vac2","🌀 已乾淨，沒有碎髮可吸","info",1000);
+   UI.updateHUD();
+  }
+ }
+ function bind(el){
+  el.addEventListener("pointerdown",function(ev){
+   if(G.phase!=="cut") return;
+   el.setPointerCapture(ev.pointerId);
+   var b=pickBlock(ev,el);
+   pointerDown=true; orbiting=!b; lastX=ev.clientX; lastY=ev.clientY;
+   if(b) applyTool(b,performance.now());
+  });
+  el.addEventListener("pointermove",function(ev){
+   var wrap=document.getElementById("stageWrap"), tt=document.getElementById("tooltip");
+   var wr=wrap.getBoundingClientRect();
+   tt.style.left=(ev.clientX-wr.left+14)+"px"; tt.style.top=(ev.clientY-wr.top+16)+"px";
+   if(G.phase!=="cut"){ tt.style.display="none"; return; }
+   if(pointerDown && orbiting){ Scene3D.rotate((ev.clientX-lastX)*0.008); lastX=ev.clientX; lastY=ev.clientY; return; }
+   var b=pickBlock(ev,el); hoverBlock=b;
+   if(b){
+    var diff=b.cur-b.target, cls="ok", mark="位置正確 ✅";
+    if(diff>0.4){ cls="under"; mark="還長 "+diff.toFixed(1)+"cm"; }
+    else if(diff<-0.4){ cls="over"; mark="剪過頭 "+Math.abs(diff).toFixed(1)+"cm ⚠️"; }
+    tt.innerHTML=ZONE_NAME[b.zone]+"｜現在 <b>"+b.cur.toFixed(1)+"cm</b>／目標 <b>"+b.target.toFixed(1)+"cm</b> <span class='"+cls+"'>"+mark+"</span>";
+    tt.style.display="block";
+    if(pointerDown) applyTool(b,performance.now());
+   } else tt.style.display="none";
+  });
+  function up(){ pointerDown=false; orbiting=false; }
+  el.addEventListener("pointerup",up); el.addEventListener("pointercancel",up);
+ }
+ function update(dt){
+  slipCooldown=Math.max(0,slipCooldown-dt);
+  if(G.phase!=="cut") return;
+  if(G.wet){ G.wetTimer-=dt; if(G.wetTimer<=0){ G.wet=false; UI.updateHUD(); } }
+  /* 客人隨機移動：移動時剪髮會滑刀 */
+  if(Math.random()<dt*0.14){ Scene3D.triggerShake(); slipCooldown=0.55; if(Math.random()<0.5) UI.say(currentCust().name,["不好意思，頸部有點癢…","我只動一點，不要剪錯啊。","咦，那邊好像有一隻蟑螂？"][Math.floor(Math.random()*3)]); }
+ }
+ return { bind:bind, update:update, moodHit:moodHit };
+})();
+/* ================= M6 · SCORE 計分引擎 ================= */
+var ScoreEngine=(function(){
+ function zoneAvg(blocks,zone,key){ var s=0,n=0; blocks.forEach(function(b){ if(b.zone===zone){ s+=b[key]; n++; } }); return n?s/n:0; }
+ function compute(){
+  var blocks=Scene3D.getHairBlocks();
+  var errs=blocks.map(function(b){ return {b:b, err:Math.abs(b.cur-b.target), over:b.target-b.cur}; });
+  var avgErr=errs.reduce(function(s,e){return s+e.err;},0)/Math.max(1,errs.length);
+  var length=clamp(Math.round(100-avgErr*26),0,100);
+  /* 整齊：區內差異 */
+  var neatPenalty=0;
+  ZONES.forEach(function(z){ var vs=blocks.filter(function(b){return b.zone===z.id;}).map(function(b){return b.cur;}); if(vs.length){ var m=vs.reduce(function(a,c){return a+c;},0)/vs.length; var v=vs.reduce(function(a,c){return a+Math.abs(c-m);},0)/vs.length; neatPenalty+=v; } });
+  /* 髮束制下同區長度一致，整齊度改看各區「現長／目標」比例是否一致：比例參差＝剪得不均勻 */
+  var ratios=ZONES.map(function(z){ var cur=zoneAvg(blocks,z.id,"cur"), tg=zoneAvg(blocks,z.id,"target"); return tg>0? cur/tg : 1; });
+  var rMean=ratios.reduce(function(a,c){return a+c;},0)/Math.max(1,ratios.length);
+  var rDev=ratios.reduce(function(a,c){return a+Math.abs(c-rMean);},0)/Math.max(1,ratios.length);
+  neatPenalty+=rDev*1.6;
+  var combedRatio=blocks.filter(function(b){return b.combed;}).length/Math.max(1,blocks.length);
+  /* 剃刀修邊加成：只計邊界區（左鬢／右鬢／後腦）內已修邊的比例，修得愈齊整齊加成愈大 */
+  var edgeBlocks=blocks.filter(function(b){return b.zone==="left"||b.zone==="right"||b.zone==="back";});
+  var edgedRatio=edgeBlocks.length? edgeBlocks.filter(function(b){return b.edged;}).length/edgeBlocks.length : 0;
+  var neatRaw=100-neatPenalty*16+combedRatio*10+edgedRatio*12+(G.dried?5:0);
+  var neatCapped=!G.dried;
+  var neat=clamp(Math.round(neatRaw),0,100);
+  if(neatCapped) neat=Math.min(neat,70); /* 未吹風定型：整齊分上限 70 */
+  var sym=clamp(Math.round(100-Math.abs(zoneAvg(blocks,"left","cur")-zoneAvg(blocks,"right","cur"))*45),0,100);
+  var clean=G.cleaned?100:clamp(70-G.loose*2,10,68);
+  var timely=clamp(Math.round(G.timeLeft/150*100),5,100);
+  var moodRaw=Math.round(G.mood);
+  var moodCapped=!G.dried;
+  var mood=moodCapped? Math.min(moodRaw,85) : moodRaw; /* 未定型：心情分上限 85 */
+  /* 工具鏈：六個步驟的完成狀態＋首次完成次序是否合乎標準次序，換算加成（最高 +8） */
+  var chainSteps={
+   comb: combedRatio>=0.6,
+   spray: !!G.sprayUsed,
+   cut: !!G.cutDone,
+   edge: edgeBlocks.some(function(b){return b.edged;}),
+   dry: !!G.dried,
+   vacuum: !!G.cleaned
+  };
+  var canonical=["comb","spray","cut","edge","dry","vacuum"];
+  var orderIdx=-1, correctCount=0;
+  (G.chainOrder||[]).forEach(function(s){ var ci=canonical.indexOf(s); if(ci>orderIdx){ correctCount++; orderIdx=ci; } });
+  var stepsDone=canonical.filter(function(s){return chainSteps[s];}).length;
+  var chainBonus=Math.min(8, Math.round(correctCount*1.2)+(stepsDone===6?1:0));
+  var chain={ steps:chainSteps, bonus:chainBonus, correctCount:correctCount, stepsDone:stepsDone, orderOk:(G.chainOrder||[]).length>0 && correctCount===(G.chainOrder||[]).length, missing:canonical.filter(function(s){return !chainSteps[s];}) };
+  var total=Math.round(length*0.3+neat*0.2+sym*0.15+clean*0.1+timely*0.1+mood*0.15)+chainBonus;
+  total=clamp(total,0,100);
+  if(length<35) total=Math.min(total,45); /* 長度離譜便不能靠其他分數撐起：甚麼都不剪一定開打 */
+  if(length<20) total=Math.min(total,32);
+  var stars= total>=85?5: total>=70?4: total>=55?3: total>=40?2: total>=25?1:0;
+  var worst=errs.slice().sort(function(a,b){return b.err-a.err;}).slice(0,3);
+  var tip= total>=85?50: total>=70?30: total>=55?10:0;
+  return { length:length, neat:neat, symmetry:sym, clean:clean, timely:timely, mood:mood, total:total, stars:stars, tip:tip, worst:worst, avgErr:avgErr, chain:chain, neatCapped:neatCapped, moodCapped:moodCapped, edgedRatio:edgedRatio, combedRatio:combedRatio };
+ }
+ return { compute:compute };
+})();
+/* ================= M7 · FIGHT 格鬥引擎（浮誇喜劇版 v2：甩髮／逃跑追逐／路人） ================= */
+var FightEngine=(function(){
+ var active=false, player=null, foe=null, foeCfg=null;
+ var pHP=100, fHP=100, spray=0, blockT=0, blockStart=0, dashCD=0, atkCD=0, foeAtkCD=1.2, cryT=0, cryCD=5, slipper=null, slipperState="ready";
+ var keys={}, projectiles=[], npcProjectiles=[], joyX=0, joyZ=0, joyMag=0, joyPointerId=null, shameBuff=1, over=false, resultCb=null;
+ var barberHome=null, fightT=0, hitStop=0, camShake=0, camZoomT=0, camZoomTarget=null;
+ var combo=0, comboTimer=0, comboStep=0, comboWindow=0;
+ var pState="idle", pStateT=0, pAtkType="", pVel={x:0,z:0}, pVY=0, pSpin=0, pInvuln=0;
+ var fState="idle", fStateT=0, fAtkType="", fVel={x:0,z:0}, fVY=0, fSpin=0, fCharge=0;
+ var particles=[], envProps=[], starMeshes=[], hairDebris=[], npcs=[], npcHitCount=0;
+ /* 逃跑追逐 */
+ var escapeTriggered=false, escaping=false, escapeTimer=0, ESCAPE_TIME=22, foePassedDoor=false, escapePending=false;
+ /* 甩髮 */
+ var foeHair=[], foeHairTotal=0, playerHair=[], playerHairTotal=0, playerHairGroup=null, baldDone=false;
+ var JUDGE_HEAVY=["重擊命中，髮型與尊嚴同時崩塌！","這一擊，連鏡子都不敢直視！","力道驚人，店內空氣為之一震！","客人飛出，理髮椅表示震驚！"];
+ var JUDGE_DOWN=["倒地不起，髮型先行告退！","客人躺平，決定先與地板商量！","這一倒，倒出了藝術感！","全場寂靜，只剩碎髮飄落！"];
+ var JUDGE_SPIN=["旋轉不止，客人已分不清東南西北！","轉吧轉吧，連地球都自愧不如！","客人旋轉入場，又旋轉退場！"];
+ var JUDGE_PERFECT=["完美格擋！毛巾反彈，氣勢全開！","擋得漂亮，對方自己先愣住了！"];
+ var JUDGE_NPC=["誤傷路人！圍觀群眾紛紛搖頭，名聲略減。","路人無辜遭殃，這一擊實在偏得離譜！","路人表示：只是路過，何罪之有？名聲略減。"];
+ var JUDGE_HAIR=["頭髮飛散！離光頭又近了一步！","一束頭髮離家出走，頭皮表示涼快！","打到甩髮，造型當場改版！"];
+ function pick(a){return a[Math.floor(Math.random()*a.length)];}
+ function street(){ return Scene3D.getStreet(); }
+ function bounds(){ if(escaping){ var s=street(); return {minX:s.minX,maxX:s.maxX,minZ:s.minZ,maxZ:s.maxZ}; } return {minX:-4.6,maxX:4.6,minZ:-3.4,maxZ:3.6}; }
+ function clampFig(fig){ var b=bounds(); /* 逃跑中的客人可用街道界限 */ if(escaping&&fig===foe){ var s=street(); fig.position.x=clamp(fig.position.x,s.minX-0.6,s.maxX+0.6); fig.position.z=clamp(fig.position.z,s.minZ,s.maxZ+1.2); return; } fig.position.x=clamp(fig.position.x,b.minX-0.2,b.maxX+0.2); fig.position.z=clamp(fig.position.z,b.minZ-0.2,b.maxZ+0.2); }
+ function foeDmgMult(){ var lost=foeHairTotal? (foeHairTotal-foeHair.length)/foeHairTotal:0; return Math.min(1.2, shameBuff + lost*0.1); }
+ function resetJoy(){ joyX=0; joyZ=0; joyMag=0; joyPointerId=null; var mp=document.getElementById("movePad"); if(mp) mp.classList.remove("active"); var kb=document.getElementById("joyKnob"); if(kb) kb.style.transform="translate(0px,0px)"; }
+ function makeProjectile(color,x,y,z,vx,vz,big){
+  var m=new THREE.Mesh(new THREE.BoxGeometry(big?0.42:0.26,big?0.3:0.2,big?0.42:0.26), Scene3D.mat(color));
+  m.position.set(x,y,z); Scene3D.getScene().add(m); projectiles.push({mesh:m,vx:vx,vz:vz,life:3}); return m;
+ }
+ function banner(txt){ var b=document.getElementById("fightBanner"); if(!b) return; b.textContent=txt; b.classList.remove("pop"); void b.offsetWidth; b.classList.add("pop"); }
+ function showDmg(fig,dmg,kind,label){
+  var wrap=document.getElementById("stageWrap"); if(!wrap||!fig) return;
+  var d=document.createElement("div"); d.className="dmgFloat "+(kind||""); d.textContent=label||((kind==="hurt"?"-":"")+Math.round(dmg)+(kind==="crit"?" 暴擊!":""));
+  var b=bounds(); var spanX=escaping?5:9;
+  d.style.left=clamp(50+fig.position.x*spanX,8,92)+"%"; d.style.top=(escaping?26:30)+Math.random()*8+"%"; d.style.fontSize=kind==="crit"?"28px":kind==="small"?"15px":"20px";
+  if(label) d.style.fontSize="17px";
+  wrap.appendChild(d); setTimeout(function(){ if(d.parentNode) d.parentNode.removeChild(d); },780);
+ }
+ function flash(){ var f=document.getElementById("hitFlash"); if(f){ f.style.opacity="1"; setTimeout(function(){f.style.opacity="0";},90); } }
+ function spawnParticles(x,y,z,color,count,power,flat){
+  var sc=Scene3D.getScene(); if(!sc) return;
+  for(var i=0;i<count;i++){
+   var sz=flat?0.22:0.09+Math.random()*0.08;
+   var m=new THREE.Mesh(new THREE.BoxGeometry(sz,flat?0.02:sz,sz*0.8), new THREE.MeshBasicMaterial({color:color}));
+   m.position.set(x+(Math.random()-0.5)*0.3,y,z+(Math.random()-0.5)*0.3); sc.add(m);
+   particles.push({mesh:m,vx:(Math.random()-0.5)*(power||2),vy:1+Math.random()*(power||2)*0.7,vz:(Math.random()-0.5)*(power||2),rx:(Math.random()-0.5)*8,rz:(Math.random()-0.5)*8,life:0.9+Math.random()*0.6});
+  }
+  if(particles.length>120){ var old=particles.splice(0,particles.length-120); old.forEach(function(p){sc.remove(p.mesh);}); }
+ }
+ function spawnPapers(x,y,z,count){ spawnParticles(x,y,z,0xffffff,count||14,3.2,true); spawnParticles(x,y,z,0xffe9a8,Math.floor((count||14)/2),2.4,true); }
+ function makeStars(fig){
+  clearStars();
+  var sc=Scene3D.getScene();
+  for(var i=0;i<4;i++){ var m=new THREE.Mesh(new THREE.BoxGeometry(0.16,0.16,0.16), new THREE.MeshBasicMaterial({color:0xffe14d})); sc.add(m); starMeshes.push({mesh:m,fig:fig,off:i/4*Math.PI*2}); }
+ }
+ function clearStars(){ var sc=Scene3D.getScene(); starMeshes.forEach(function(s){ if(sc) sc.remove(s.mesh); }); starMeshes=[]; }
+ /* ---------- 道具（店內＋街上） ---------- */
+ function buildProps(){
+  clearProps(); var sc=Scene3D.getScene();
+  var defs=[
+   {n:"椅子",w:0.62,h:0.62,d:0.62,c:0x8a5a33,x:-3.6,z:-2.2},{n:"椅子",w:0.62,h:0.62,d:0.62,c:0x4a7dd4,x:3.8,z:2.4},
+   {n:"盆栽",w:0.5,h:0.7,d:0.5,c:0x3f9e4d,x:4.3,z:-2.6},{n:"水樽",w:0.22,h:0.55,d:0.22,c:0x7ec8ff,x:-4.2,z:1.8},
+   {n:"雜誌",w:0.55,h:0.18,d:0.4,c:0xffffff,x:-2.8,z:2.8},{n:"雜誌",w:0.55,h:0.18,d:0.4,c:0xffd166,x:2.6,z:-3.0},
+   {n:"桶",w:0.45,h:0.5,d:0.45,c:0xd94f70,x:0.8,z:2.9},
+   {n:"垃圾桶",w:0.55,h:0.85,d:0.55,c:0x3f9e4d,x:-4.4,z:7.5},{n:"垃圾桶",w:0.55,h:0.85,d:0.55,c:0x777777,x:4.5,z:12.5},
+   {n:"紙箱",w:0.8,h:0.6,d:0.8,c:0xc9a06a,x:3.9,z:8.5},{n:"紙箱",w:0.7,h:0.5,d:0.7,c:0xb08968,x:-4.0,z:14.5},
+   {n:"紙箱",w:0.9,h:0.7,d:0.9,c:0xd9b98a,x:-3.6,z:18.5},{n:"雜誌",w:0.55,h:0.18,d:0.4,c:0xffffff,x:2.8,z:16.5}
+  ];
+  defs.forEach(function(d){ var m=new THREE.Mesh(new THREE.BoxGeometry(d.w,d.h,d.d), Scene3D.mat(d.c)); m.position.set(d.x,d.h/2,d.z); sc.add(m); envProps.push({mesh:m,vx:0,vy:0,vz:0,rx:0,rz:0,state:"up",name:d.n,h:d.h}); });
+ }
+ function clearProps(){ var sc=Scene3D.getScene(); envProps.forEach(function(p){ if(sc) sc.remove(p.mesh); }); envProps=[]; }
+ function triggerEnv(x,z,radius,power){
+  var hitAny=false, streetHit=false;
+  envProps.forEach(function(p){
+   if(p.state!=="up") return;
+   var dx=p.mesh.position.x-x, dz=p.mesh.position.z-z, d=Math.sqrt(dx*dx+dz*dz);
+   if(d<radius){ p.state="fly"; var dd=d||0.5; p.vx=dx/dd*(power||2.2); p.vz=dz/dd*(power||2.2); p.vy=2.2+Math.random()*1.6; p.rx=(Math.random()-0.5)*9; p.rz=(Math.random()-0.5)*9; hitAny=true; if(p.mesh.position.z>4.5) streetHit=true; spawnPapers(p.mesh.position.x,1.2,p.mesh.position.z,6); }
+  });
+  if(hitAny){ UI.toast(streetHit?"街上傢俬遭殃：垃圾桶與紙箱相繼飛起！":"店內傢俬遭殃：椅子、雜誌與盆栽相繼飛起！"); camShake=Math.max(camShake,0.25); }
+  return hitAny;
+ }
+ function zoomOn(fig,dur){ camZoomTarget=fig; camZoomT=dur||0.85; }
+ function setFoeState(s,t){ fState=s; fStateT=t; }
+ function setPState(s,t){ pState=s; pStateT=t; }
+ /* ---------- 甩髮 ---------- */
+ function setupHair(){
+  foeHair=Scene3D.getHairBlocks().filter(function(b){return !b.knocked && b.mesh.visible;}).slice(); foeHairTotal=foeHair.length||88;
+  /* 理髮師：帽下兩側與後腦髮束（對稱機制） */
+  if(playerHairGroup){ player.remove(playerHairGroup); playerHairGroup=null; }
+  playerHair=[]; playerHairGroup=new THREE.Group(); player.add(playerHairGroup);
+  var cols=0x2b2118;
+  /* 理髮師髮型：帽下短髮——約 56 束細髮束環繞兩側、後腦與前額髮線（帽頂遮住頭頂），與客人款式不同 */
+  function pTuft(x,y,z,dx,dy,dz,w,len){ var m=Scene3D.addTuft(playerHairGroup,cols,x,y,z,dx,dy,dz,w,len); playerHair.push({mesh:m,knocked:false}); }
+  var pi,pz;
+  /* 理髮師帽下短髮：根部全部按人頭曲面計位（側／後／前髮線），根部加闊至互相重疊成層，不見拼貼空隙 */
+  for(pi=0;pi<16;pi++){ pz=-0.20+0.415*(pi/15); var py=(pi%2?1.85:1.935); pTuft(-(Scene3D.headSurfSide(pz,py)+0.012),py,pz,-0.38,-1,(Math.random()-0.5)*0.15,0.115+Math.random()*0.03,0.20+Math.random()*0.09); var pz2=-0.20+0.415*((15-pi)/15); var py2=(pi%2?1.935:1.85); pTuft(Scene3D.headSurfSide(pz2,py2)+0.012,py2,pz2,0.38,-1,(Math.random()-0.5)*0.15,0.115+Math.random()*0.03,0.20+Math.random()*0.09); }
+  for(pi=0;pi<20;pi++){ var bx=-0.205+0.41*(pi/19); var byy=(pi%2?1.85:1.935); pTuft(bx,byy,-(Scene3D.headSurfFront(bx,byy)+0.012),(Math.random()-0.5)*0.15,-1,-0.38,0.115+Math.random()*0.03,0.21+Math.random()*0.09); }
+  for(pi=0;pi<16;pi++){ var fx2=-0.20+0.40*(pi/15); pTuft(fx2,1.895,Scene3D.headSurfFront(fx2,1.895)+0.012,(Math.random()-0.5)*0.2,-1,0.4,0.105+Math.random()*0.025,0.13+Math.random()*0.06); }
+  playerHairTotal=playerHair.length;
+  updateHairHUD();
+ }
+ function updateHairHUD(){
+  var fe=document.getElementById("hairFoe"), fn=document.getElementById("hairFoeNum"), me=document.getElementById("hairMe"), mn=document.getElementById("hairMeNum");
+  if(fe) fe.style.width=(foeHairTotal?foeHair.length/foeHairTotal*100:0)+"%";
+  if(fn) fn.textContent=foeHair.length+"/"+foeHairTotal+(foeHair.length===0?" 光頭！":"");
+  if(me) me.style.width=(playerHairTotal?playerHair.length/playerHairTotal*100:0)+"%";
+  if(mn) mn.textContent=playerHair.length+"/"+playerHairTotal+(playerHair.length===0?" 光頭！":"");
+  var sm=document.getElementById("sprayMeter");
+ }
+ function flyHairMesh(mesh,color){
+  var sc=Scene3D.getScene(); var wp=new THREE.Vector3(); mesh.getWorldPosition(wp);
+  var fm=new THREE.Mesh(mesh.geometry, mesh.material); fm.scale.copy(mesh.scale); fm.position.copy(wp); fm.rotation.set(Math.random()*2,Math.random()*2,Math.random()*2); sc.add(fm);
+  hairDebris.push({mesh:fm,vx:(Math.random()-0.5)*3.4,vy:2.2+Math.random()*1.8,vz:(Math.random()-0.5)*3.4,rx:(Math.random()-0.5)*10,rz:(Math.random()-0.5)*10,life:3.6,ground:0});
+ }
+ function knockHair(listOwner,count,color){
+  /* listOwner: 'foe' | 'player' | npc object */
+  var knocked=0;
+  if(listOwner==="foe"){
+   while(knocked<count && foeHair.length){ var idx=Math.floor(Math.random()*foeHair.length); var b=foeHair.splice(idx,1)[0]; b.knocked=true; flyHairMesh(b.mesh, b.mesh.material.color.getHex()); if(b.mesh.parent) b.mesh.parent.remove(b.mesh); knocked++; }
+   if(knocked) updateHairHUD();
+  } else if(listOwner==="player"){
+   while(knocked<count && playerHair.length){ var j=Math.floor(Math.random()*playerHair.length); var pb=playerHair.splice(j,1)[0]; pb.knocked=true; flyHairMesh(pb.mesh,color); if(pb.mesh.parent) pb.mesh.parent.remove(pb.mesh); knocked++; }
+   if(knocked) updateHairHUD();
+  }
+  return knocked;
+ }
+ function hairKnockFor(dmg,opts){
+  if(opts&&opts.big){ /* 打客人：按髮片總數比例甩髮，令「打到光頭」在正常遊玩中真的達得到 */
+   var tot=foeHairTotal||88;
+   if(opts.heavy) return Math.max(2,Math.round(tot*0.22));
+   if(dmg>=10) return Math.max(2,Math.round(tot*0.16));
+   if(dmg>=6) return Math.max(1,Math.round(tot*0.12));
+   return Math.max(1,Math.round(tot*0.08));
+  }
+  if(opts&&opts.heavy) return Math.random()<0.9? (2+ (Math.random()<0.5?1:0)) :1;
+  if(dmg>=10) return Math.random()<0.75?2:1;
+  if(dmg>=6) return Math.random()<0.55?1:0;
+  return Math.random()<0.3?1:0;
+ }
+ function checkBald(){
+  if(baldDone||over) return;
+  if(foeHair.length<=0){
+   baldDone=true; setFoeState("bald",1.6); fVel.x=0; fVel.z=0; zoomOn(foe,1.5); banner("光頭衝擊！客人掩面崩潰，跪地投降！"); AudioFX.cry();
+   spawnPapers(foe.position.x,1.5,foe.position.z,18);
+   if(foe.userData.armL){ foe.userData.armL.rotation.x=-2.9; foe.userData.armL.rotation.z=0.7; }
+   if(foe.userData.armR){ foe.userData.armR.rotation.x=-2.9; foe.userData.armR.rotation.z=-0.7; }
+   setTimeout(function(){ if(active&&!over) endFight("bald"); },1500);
+  }
+ }
+ /* ---------- 路人 NPC ---------- */
+ var NPC_DEFS=[
+  {skin:0xe8b184,shirt:0x7ac74f,pants:0x555555,hair:0x333333,x:-3.7,z:-3.3,item:"paper",hat:0xffd166},
+  {skin:0xf5cf9f,shirt:0xe88ab0,pants:0x33415e,hair:0x1f1a14,x:3.9,z:2.9,item:"umbrella",hat:0},
+  {skin:0xf2c89b,shirt:0x5da8d8,pants:0x444444,hair:0x4a3220,x:-2.6,z:8.2,item:"paper",hat:0x57d977},
+  {skin:0xe8b184,shirt:0xffb02e,pants:0x5e3348,hair:0x222222,x:2.4,z:12.6,item:"",hat:0},
+  {skin:0xf5cf9f,shirt:0x9a7ac8,pants:0x333333,hair:0x3a2a1a,x:-1.8,z:16.8,item:"umbrella",hat:0xff8a7a}
+ ];
+ function buildNPCs(){
+  clearNPCs(); var sc=Scene3D.getScene();
+  NPC_DEFS.forEach(function(d,i){
+   var fig=Scene3D.buildFigure(d,false); fig.position.set(d.x,0,d.z); fig.rotation.y=Math.random()*Math.PI*2; sc.add(fig);
+   var hair=[]; var hg=new THREE.Group(); fig.add(hg);
+   /* 路人髮型各有不同：一律改用細髮束（每人約 20–30 束），款式按編號輪替：
+      0 短寸、1 中分長直髮（女）、2 蓬鬆捲、3 平頭短髮、4 側分長髮（女） */
+   function nTuft(x,y,z,dx,dy,dz,w,len){ var m=Scene3D.addTuft(hg,d.hair,x,y,z,dx,dy,dz,w,len); hair.push({mesh:m,knocked:false}); }
+   function nTop(n,up,tilt,lenMul){ for(var k2=0;k2<n;k2++){ var ga2=k2*2.39996, rrr=Math.sqrt((k2+0.5)/n); var nx=Math.cos(ga2)*rrr*0.235, nz=Math.sin(ga2)*rrr*0.225+0.01; nTuft(nx,Scene3D.headSurfY(nx,nz)+0.012,nz, Math.cos(ga2)*rrr*1.6, up, Math.sin(ga2)*rrr*1.4+tilt, 0.115+Math.random()*0.04, (0.14+Math.random()*0.07)*lenMul); } }
+   function nSide(side,n,lenMul,y0){ for(var k3=0;k3<n;k3++){ var sz=-0.20+0.42*(n===1?0.5:k3/(n-1)); var sy2=y0||((k3%2)?1.85:1.935); nTuft(side*(Scene3D.headSurfSide(sz,sy2)+0.012), sy2, sz, side*0.35,-1,(Math.random()-0.5)*0.15, 0.11+Math.random()*0.03, (0.22+Math.random()*0.1)*lenMul); } }
+   function nBack(n,lenMul){ for(var k4=0;k4<n;k4++){ var bx2=-0.205+0.41*(n===1?0.5:k4/(n-1)); var by2=(k4%2)?1.85:1.935; nTuft(bx2,by2,-(Scene3D.headSurfFront(bx2,by2)+0.012),(Math.random()-0.5)*0.15,-1,-0.38,0.11+Math.random()*0.03,(0.22+Math.random()*0.1)*lenMul); } }
+   function nFringe(n,lenMul,part){
+    for(var k5=0;k5<n;k5++){ var fx=-0.205+0.41*(n===1?0.5:k5/(n-1)); var partTilt=part? (fx<0?-0.55:0.55) : (Math.random()-0.5)*0.2; if(part && Math.abs(fx)<0.04) continue; /* 中分：中央留空 */
+     nTuft(fx,1.905,Scene3D.headSurfFront(fx,1.905)+0.012, partTilt,-1,0.42, 0.11+Math.random()*0.03, (0.20+Math.random()*0.14)*lenMul); }
+   }
+   if(i===0){ nTop(24,1.1,-0.2,0.75); nFringe(11,0.7,false); nSide(-1,7,0.7); nSide(1,7,0.7); nBack(9,0.7); }
+   else if(i===1){ /* 中分長直髮：兩側長髮束垂至胸前、後腦長髮披背 */
+    nTop(18,0.8,0,0.9); nFringe(14,2.6,true); nSide(-1,9,2.9,1.90); nSide(1,9,2.9,1.90); nBack(11,2.7); }
+   else if(i===2){ nTop(28,1.5,-0.1,1.0); nFringe(12,0.9,false); nSide(-1,7,0.85); nSide(1,7,0.85); nBack(9,0.85); }
+   else if(i===3){ nTop(20,0.7,-0.3,0.6); nFringe(11,0.6,false); nSide(-1,7,0.6); nSide(1,7,0.6); nBack(8,0.6); }
+   else { nTop(20,0.9,0.1,1.0); nFringe(13,2.2,false); nSide(-1,9,2.5,1.90); nSide(1,9,2.5,1.90); nBack(10,2.3); }
+   var hat=null;
+   if(d.hat){ hat=new THREE.Mesh(new THREE.CylinderGeometry(0.295,0.315,0.11,14),Scene3D.mat(d.hat)); hat.position.set(0,2.01,0); fig.add(hat); }
+   var itemMesh=null;
+   if(d.item==="umbrella"){ itemMesh=Scene3D.box(0.08,0.7,0.08,0xd94f3d,0,-0.45,0.15,fig.userData.armR); }
+   else if(d.item==="paper"){ itemMesh=Scene3D.box(0.34,0.42,0.03,0xffffff,0,-0.5,0.15,fig.userData.armL); }
+   npcs.push({fig:fig,hair:hair,hairGroup:hg,hits:0,state:"watch",stateT:0,home:{x:d.x,z:d.z},vx:0,vz:0,item:d.item,hat:hat,hatFlown:false,counterDone:false,seed:Math.random()*10,wanderT:2+Math.random()*3,dir:Math.random()<0.5?1:-1});
+  });
+ }
+ function clearNPCs(){ var sc=Scene3D.getScene(); npcs.forEach(function(n){ if(sc) sc.remove(n.fig); }); npcs=[]; }
+ function npcKnockHair(n,count){
+  var knocked=0;
+  while(knocked<count && n.hair.length){ var idx=Math.floor(Math.random()*n.hair.length); var b=n.hair.splice(idx,1)[0]; b.knocked=true; flyHairMesh(b.mesh,0x333333); if(b.mesh.parent) b.mesh.parent.remove(b.mesh); knocked++; }
+  return knocked;
+ }
+ function npcHit(n,attacker,heavy){
+  if(!n||n.state==="flee"||n.state==="gone") return;
+  n.hits++;
+  var isPlayerAttacker=(attacker==="player");
+  /* A4：只有玩家親手打中路人才計入名聲扣減；客人（敵方）打中路人不罰玩家 */
+  if(isPlayerAttacker) npcHitCount++;
+  if(isPlayerAttacker){ banner(pick(JUDGE_NPC)); UI.toast("你打中路人了！名聲略減，請手下留情。"); }
+  else { banner("客人打中路人！這筆賬算在客人頭上，不扣你名聲。"); UI.toast("客人打中了路人！錯不在你，名聲不扣。"); }
+  showDmg(n.fig,0,"small",isPlayerAttacker?"誤傷路人！":"客人誤傷路人！");
+  AudioFX.hurt();
+  npcKnockHair(n, heavy?5:3);
+  /* 帽子飛起 */
+  if(n.hat && !n.hatFlown){ n.hatFlown=true; var sc=Scene3D.getScene(); var wp=new THREE.Vector3(); n.hat.getWorldPosition(wp); var hm=new THREE.Mesh(new THREE.CylinderGeometry(0.295,0.315,0.11,14), Scene3D.mat(0xffd166)); hm.position.copy(wp); sc.add(hm); hairDebris.push({mesh:hm,vx:(Math.random()-0.5)*3,vy:3,vz:(Math.random()-0.5)*3,rx:6,rz:5,life:3.2,ground:0}); if(n.hat.parent) n.hat.parent.remove(n.hat); n.hat=null; UI.toast("路人的帽子飛起了！"); }
+  if(n.fig.userData.head) n.fig.userData.head.rotation.x=-0.5;
+  if(n.fig.userData.armL) n.fig.userData.armL.rotation.x=-2.3;
+  if(n.fig.userData.armR) n.fig.userData.armR.rotation.x=-2.3;
+  /* 反擊：持物品且未反擊過 */
+  if(n.item && !n.counterDone && n.hits<=1){
+   n.counterDone=true; var targetFig=isPlayerAttacker?player:foe; var fromFig=n.fig;
+   setTimeout(function(){
+    if(!active||over) return;
+    var dx=targetFig.position.x-fromFig.position.x, dz=targetFig.position.z-fromFig.position.z, dl=Math.sqrt(dx*dx+dz*dz)||1;
+    var m=new THREE.Mesh(new THREE.BoxGeometry(0.3,0.36,0.06), Scene3D.mat(n.item==="umbrella"?0xd94f3d:0xffffff)); m.position.set(fromFig.position.x,1.5,fromFig.position.z); Scene3D.getScene().add(m);
+    npcProjectiles.push({mesh:m,vx:dx/dl*5.2,vz:dz/dl*5.2,life:2.4,target:isPlayerAttacker?"player":"foe"});
+    UI.toast(n.item==="umbrella"?"路人擲回雨傘反擊！":"路人擲回報紙反擊！");
+   },480);
+  }
+  if(n.hair.length<=0){ n.state="flee"; n.stateT=4; UI.toast("路人被打至光頭，尖叫逃走！"); banner("路人光頭逃走！場面一度混亂！"); return; }
+  if(n.hits>=2 || heavy){ if(Math.random()<0.55){ n.state="flee"; n.stateT=4; UI.toast("路人尖叫逃跑了！"); } else { n.state="sit"; n.stateT=1.6; } }
+  else { n.state="flinch"; n.stateT=0.45; }
+ }
+ function checkNPCHits(fig,radius,attacker,heavy){
+  npcs.forEach(function(n){
+   if(n.state==="flee"||n.state==="gone"||n.state==="sit") return;
+   var dx=n.fig.position.x-fig.position.x, dz=n.fig.position.z-fig.position.z;
+   if(Math.sqrt(dx*dx+dz*dz)<radius) npcHit(n,attacker,heavy);
+  });
+ }
+ function updateNPCs(dt){
+  npcs.forEach(function(n){
+   var fig=n.fig; if(n.state==="gone") return;
+   n.stateT-=dt;
+   if(n.state==="watch"||n.state==="idle"){
+    Scene3D.idleAnimate(fig,dt,fightT+n.seed,0.8);
+    n.wanderT-=dt;
+    if(n.wanderT<=0){ n.wanderT=2.5+Math.random()*3; n.dir*=-1; }
+    /* 街上路人緩慢行走，店內路人駐足圍觀望向打鬥 */
+    if(fig.position.z>4.5){ fig.position.x=clamp(fig.position.x + n.dir*0.35*dt, -4.6,4.6); fig.rotation.y=n.dir>0?Math.PI/2:-Math.PI/2; if(fig.userData.legL) fig.userData.legL.rotation.x=Math.sin(fightT*7+n.seed)*0.4; if(fig.userData.legR) fig.userData.legR.rotation.x=-Math.sin(fightT*7+n.seed)*0.4; }
+    else { var dx=player.position.x-fig.position.x, dz=player.position.z-fig.position.z; fig.rotation.y=Math.atan2(dx,dz); }
+   }
+   else if(n.state==="flinch"){ fig.rotation.x=-0.28; if(n.stateT<=0){ n.state="watch"; fig.rotation.x=0; Scene3D.resetPose(fig); } }
+   else if(n.state==="sit"){ fig.rotation.x=-0.55; fig.position.y=-0.18; if(fig.userData.legL) fig.userData.legL.rotation.x=-1.2; if(fig.userData.legR) fig.userData.legR.rotation.x=-1.2; if(n.stateT<=0){ n.state="flee"; n.stateT=4; fig.rotation.x=0; fig.position.y=0; } }
+   else if(n.state==="flee"){
+    var awayX=fig.position.x>=0?1:-1; var tx=awayX*6.2, tz=fig.position.z>4.5? fig.position.z+ (fig.position.z>18?4:0) : fig.position.z;
+    var dx=(fig.position.z>4.5? (fig.position.x>=0?6.2:-6.2)-fig.position.x : (fig.position.x>=0?6.2:-6.2)-fig.position.x);
+    var dz2=(fig.position.z>4.5? 0 : -0.5);
+    var dl=Math.sqrt(dx*dx+dz2*dz2)||1;
+    fig.position.x+=dx/dl*3.4*dt; fig.position.z+=dz2/dl*3.4*dt; if(fig.position.z>4.5) fig.position.z+=1.2*dt;
+    fig.rotation.y=Math.atan2(dx/dl,dz2/dl);
+    if(fig.userData.legL) fig.userData.legL.rotation.x=Math.sin(fightT*13)*0.6;
+    if(fig.userData.legR) fig.userData.legR.rotation.x=-Math.sin(fightT*13)*0.6;
+    if(fig.userData.armL) fig.userData.armL.rotation.x=-2.6;
+    if(fig.userData.armR) fig.userData.armR.rotation.x=-2.6;
+    if(Math.abs(fig.position.x)>5.9 || fig.position.z>21 || n.stateT<=0 && Math.abs(fig.position.x)>5){ n.state="gone"; fig.visible=false; }
+   }
+  });
+  /* 路人投擲物 */
+  for(var i=npcProjectiles.length-1;i>=0;i--){
+   var p=npcProjectiles[i]; p.life-=dt; p.mesh.position.x+=p.vx*dt; p.mesh.position.z+=p.vz*dt; p.mesh.rotation.y+=dt*7;
+   var tgt=p.target==="player"?player:foe;
+   var ddx=tgt.position.x-p.mesh.position.x, ddz=tgt.position.z-p.mesh.position.z;
+   if(Math.sqrt(ddx*ddx+ddz*ddz)<0.6){ if(p.target==="player") playerHit(3,p.mesh.position.x,p.mesh.position.z); else foeHit(4,{}); Scene3D.getScene().remove(p.mesh); npcProjectiles.splice(i,1); continue; }
+   if(p.life<=0){ Scene3D.getScene().remove(p.mesh); npcProjectiles.splice(i,1); }
+  }
+ }
+ /* ---------- 逃跑 ---------- */
+ function startEscape(){
+  if(escapeTriggered||over) return; escapeTriggered=true; escapePending=false; escaping=true; escapeTimer=ESCAPE_TIME; foePassedDoor=false;
+  setFoeState("flee",999); fVel.x=0; fVel.z=0; clearStars();
+  banner("客人要逃跑了！快追出去！");
+  var cust=currentCust();
+  UI.toast(cust.name+" 大喊：「"+(cust.lines.escape||"我不打了！我要離開這裏！")+"」");
+  AudioFX.alarm(); camShake=Math.max(camShake,0.3);
+  var el=document.getElementById("escapeLab"); if(el){ el.style.display="block"; el.textContent="逃跑追逐！剩餘 "+Math.ceil(escapeTimer)+" 秒 — 追到街道盡頭前打倒他！"; }
+  spawnPapers(foe.position.x,1.4,foe.position.z,12);
+ }
+ function endEscapeEscaped(){
+  banner("客人成功逃走了！只留下一地碎髮！");
+  setTimeout(function(){ if(active&&!over) endFight("escaped"); },600);
+ }
+ /* ---------- 主流程 ---------- */
+ function start(cb){
+  var cust=currentCust(); foeCfg=cust.fight;
+  var score=G.score?G.score.total:40;
+  shameBuff=1+(100-score)/500; /* 恥辱加成封頂 ×1.2，輕鬆搞笑為主 */
+  active=true; over=false; resultCb=cb;
+  pHP=100; fHP=foeCfg.hp; spray=20; blockT=0; dashCD=0; atkCD=0; foeAtkCD=2.2; cryT=0; cryCD=4; projectiles=[]; npcProjectiles=[]; slipper=null; slipperState="ready";
+  fightT=0; hitStop=0; camShake=0; camZoomT=0; combo=0; comboTimer=0; comboStep=0; comboWindow=0; particles=[]; hairDebris=[]; pState="idle"; fState="idle"; pStateT=0; fStateT=0; pVY=0; fVY=0; pSpin=0; fSpin=0; pInvuln=0;
+  escapeTriggered=false; escaping=false; escapeTimer=0; foePassedDoor=false; escapePending=false; baldDone=false; npcHitCount=0;
+  player=Scene3D.getBarberGroup(); barberHome=player.position.clone();
+  player.position.set(-2.4,0,0.6); player.rotation.set(0,Math.PI/2,0); Scene3D.resetPose(player);
+  foe=Scene3D.getCustomerGroup(); foe.position.set(2.4,0,-0.4); foe.rotation.set(0,-Math.PI/2,0); Scene3D.resetPose(foe);
+  var chair=Scene3D.getChair(); if(chair) chair.position.set(0.6,0,-2.2);
+  buildProps(); clearStars(); setupHair(); buildNPCs();
+  Scene3D.updateCamera(); resetJoy();
+  ["bubble","targetCard","topbar","toolbar","hintBar"].forEach(function(id){ document.getElementById(id).style.display="none"; });
+  document.getElementById("fightHud").style.display="block";
+  document.getElementById("fightPad").style.display="flex";
+  document.getElementById("movePad").style.display="flex";
+  document.getElementById("comboLab").style.display="none";
+  var el=document.getElementById("escapeLab"); if(el) el.style.display="none";
+  document.getElementById("foeName").textContent="😡 "+cust.name+"（恥辱加成 ×"+shameBuff.toFixed(1)+"）";
+  banner("開打！");
+  UI.toast("開打！"+cust.name+" 招式："+(foeCfg.style==="student"?"連環擲書與書包重擊":foeCfg.style==="auntie"?"手袋旋風＋拖鞋（拾起可以擲回去）":"衝鋒撲擊＋哭喊破綻"));
+  syncBars();
+ }
+ function syncBars(){
+  document.getElementById("hpMe").style.width=clamp(pHP,0,100)+"%";
+  document.getElementById("hpMeNum").textContent=Math.max(0,Math.ceil(pHP));
+  document.getElementById("hpFoe").style.width=clamp(fHP/foeCfg.hp*100,0,100)+"%";
+  document.getElementById("hpFoeNum").textContent=Math.max(0,Math.ceil(fHP));
+  document.getElementById("sprayMeter").textContent= spray>=100?"定型噴霧必殺已就緒！按空白鍵 / 噴霧按鈕":("定型噴霧必殺："+Math.floor(spray)+"%（擊中蓄氣）· 客人攻擊加成 ×"+foeDmgMult().toFixed(1));
+  var cl=document.getElementById("comboLab");
+  if(combo>=2){ cl.style.display="block"; cl.innerHTML=combo+"<small>連擊 COMBO</small>"; } else cl.style.display="none";
+  if(escaping){ var el=document.getElementById("escapeLab"); if(el) el.textContent="逃跑追逐！剩餘 "+Math.max(0,Math.ceil(escapeTimer))+" 秒 — 在街道盡頭前打倒他！"; }
+ }
+ function endFight(result){
+  if(over) return; over=true; active=false;
+  var sc=Scene3D.getScene();
+  projectiles.forEach(function(p){ sc.remove(p.mesh); }); projectiles=[];
+  npcProjectiles.forEach(function(p){ sc.remove(p.mesh); }); npcProjectiles=[];
+  particles.forEach(function(p){ sc.remove(p.mesh); }); particles=[];
+  hairDebris.forEach(function(p){ sc.remove(p.mesh); }); hairDebris=[];
+  if(slipper){ sc.remove(slipper); slipper=null; }
+  clearProps(); clearStars(); clearNPCs(); resetJoy();
+  if(playerHairGroup&&player){ player.remove(playerHairGroup); playerHairGroup=null; playerHair=[]; }
+  document.getElementById("bubble").style.display="block";
+  document.getElementById("targetCard").style.display="";
+  document.getElementById("topbar").style.display="";
+  document.getElementById("toolbar").style.display="";
+  document.getElementById("hintBar").style.display="";
+  document.getElementById("fightHud").style.display="none";
+  document.getElementById("fightPad").style.display="none";
+  document.getElementById("movePad").style.display="none";
+  document.getElementById("comboLab").style.display="none";
+  var el=document.getElementById("escapeLab"); if(el) el.style.display="none";
+  if(player&&barberHome){ player.position.copy(barberHome); player.rotation.set(0,-0.7,0); Scene3D.resetPose(player); }
+  if(foe){ foe.position.set(0,0.55,0); foe.rotation.set(0,0,0); Scene3D.resetPose(foe); }
+  var chair=Scene3D.getChair(); if(chair) chair.position.set(0,0,0);
+  Scene3D.updateCamera();
+  if(resultCb) resultCb(result);
+ }
+ function foeHit(dmg,opts){
+  opts=opts||{};
+  if(baldDone) return;
+  if(fState==="down"||fState==="getup") dmg*=0.6;
+  var mult=(cryT>0)?2:1; dmg*=mult;
+  fHP-=dmg; spray=clamp(spray+dmg*1.5,0,100);
+  combo++; comboTimer=1.6; hitStop=Math.max(hitStop,opts.heavy?0.11:0.055); camShake=Math.max(camShake,opts.heavy?0.4:0.18); flash();
+  AudioFX.hit();
+  var dirx=foe.position.x-player.position.x, dirz=foe.position.z-player.position.z, dl=Math.sqrt(dirx*dirx+dirz*dirz)||1; dirx/=dl; dirz/=dl;
+  spawnParticles(foe.position.x,1.5,foe.position.z,0xffd166,opts.heavy?16:8,opts.heavy?3.4:2);
+  if(opts.heavy) spawnPapers(foe.position.x,1.6,foe.position.z,16);
+  showDmg(foe,dmg,opts.heavy?"crit":"");
+  /* 甩髮 */
+  var kc=hairKnockFor(dmg,{heavy:opts.heavy,big:true});
+  if(kc>0){ var lost=knockHair("foe",kc,currentCust().hairColor); if(lost>0 && foeHair.length>0 && Math.random()<0.5) showDmg(foe,0,"small",pick(JUDGE_HAIR)); if(lost>0) syncBars(); }
+  if(foe.userData.head){ foe.userData.head.rotation.x=-0.55; foe.userData.head.rotation.z=0.3; }
+  if(foe.userData.armL){ foe.userData.armL.rotation.x=-2.4; foe.userData.armL.rotation.z=0.9; }
+  if(foe.userData.armR){ foe.userData.armR.rotation.x=-2.2; foe.userData.armR.rotation.z=-0.9; }
+  if(foe.userData.mouth) foe.userData.mouth.scale.set(1.8,2.6,1);
+  var kb=opts.knock||(opts.heavy?1.4:0.55);
+  fVel.x=dirx*kb*3.2; fVel.z=dirz*kb*3.2;
+  var wasEscaping=escaping;
+  if(opts.launch){ fVY=4.6; setFoeState("air",1.2); zoomOn(foe,0.9); banner(pick(JUDGE_HEAVY)); triggerEnv(foe.position.x,foe.position.z,2.4,2.6); }
+  else if(opts.spin){ fSpin=14; setFoeState("spin",0.85); banner(pick(JUDGE_SPIN)); makeStars(foe); }
+  else if(opts.heavy || dmg>=16){ setFoeState("down",1.05); fVY=2.2; zoomOn(foe,1.0); banner(pick(JUDGE_DOWN)); triggerEnv(foe.position.x,foe.position.z,2.8,3); spawnPapers(foe.position.x,1.4,foe.position.z,20); }
+  else setFoeState("hurt",0.38);
+  foeAtkCD=Math.max(foeAtkCD,opts.heavy?1.6:0.9);
+  if(cryT>0) UI.toast("趁其哭喊，破綻大開！雙倍傷害！");
+  checkBald(); if(baldDone){ syncBars(); return; }
+  /* 保證逃走：逃走未觸發前，跌穿門檻的一擊不可直接打死客人——血量至少保留 1 點，
+     待客人回復 idle（爬起身）後必定先觸發一次逃走追逐；光頭衝擊結算（上方 checkBald）除外 */
+  if(!escapeTriggered && fHP<1) fHP=1;
+  if(fHP<=0){ banner(escaping?"追捕成功！客人在街上被打倒了！":"擊倒！客人倒地，髮型先行告退！"); var res=escaping?"caught":true; setTimeout(function(){ endFight(res); },650); syncBars(); return; }
+  /* 低血逃跑觸發（只一次）：血量跌至 40% 或以下。A2：若客人正處於任何受擊狀態（擊倒／擊飛／旋轉／暈眩／爬起／受傷硬直），
+     不可即時彈起身逃走——先記下 escapePending，等受擊狀態完結、爬起身回到 idle 才由 update 消費 pending 正式逃走。
+     註：foeHit 在此判定前已把 fState 覆寫成本擊的結果（air/spin/down/hurt），故 hurt 必須在名單內，否則輕擊壓線會即時觸發逃走 */
+  if(!escapeTriggered && !escapePending && fHP<=foeCfg.hp*0.40){
+   if(fState==="down"||fState==="air"||fState==="spin"||fState==="dizzy"||fState==="getup"||fState==="hurt"){ escapePending=true; banner("客人想逃跑，但要先爬起來！"); syncBars(); return; }
+   syncBars(); startEscape(); return;
+  }
+  if(wasEscaping){ /* 受擊短暫停頓後會在 update 恢復逃跑 */ }
+  syncBars();
+ }
+ function playerHit(dmg,srcX,srcZ){
+  if(pInvuln>0||baldDone) return;
+  var now=fightT;
+  if(blockT>0){
+   var perfect=(now-blockStart)<0.20;
+   if(perfect){
+    AudioFX.comb(); banner(pick(JUDGE_PERFECT)); hitStop=Math.max(hitStop,0.09); camShake=Math.max(camShake,0.22);
+    spawnParticles(player.position.x,1.4,player.position.z,0x7ec8ff,14,3);
+    var dx=foe.position.x-player.position.x, dz=foe.position.z-player.position.z, dl=Math.sqrt(dx*dx+dz*dz)||1;
+    if(!escaping){ fVel.x=dx/dl*5; fVel.z=dz/dl*5; setFoeState("hurt",0.55); }
+    foeAtkCD=Math.max(foeAtkCD,1.2); UI.toast("完美格擋！對方被毛巾彈開，踉蹌後退！"); return;
+   }
+   dmg*=0.25; UI.toast("毛巾格擋！減傷 75%，但仍被推後"); AudioFX.comb();
+   var bx=player.position.x-(srcX!==undefined?srcX:foe.position.x), bz=player.position.z-(srcZ!==undefined?srcZ:foe.position.z), bl=Math.sqrt(bx*bx+bz*bz)||1;
+   pVel.x=bx/bl*3.4; pVel.z=bz/bl*3.4; setPState("hurt",0.28); spawnParticles(player.position.x,1.3,player.position.z,0xbfe8ff,8,2);
+  } else {
+   AudioFX.hurt(); hitStop=Math.max(hitStop,0.06); camShake=Math.max(camShake,0.3); flash();
+   showDmg(player,dmg*foeDmgMult(),"hurt");
+   /* 玩家甩髮（對稱）：按理髮師髮束總數比例甩出 */
+   var kc=playerHairTotal? Math.max(1,Math.round(playerHairTotal*(dmg>=12?0.15:0.08))) : hairKnockFor(dmg,{heavy:dmg>=12});
+   if(kc>0){ var lost=knockHair("player",kc,0x2b2118); if(lost>0){ if(playerHair.length===0) banner("你也被打至光頭！帽子無處容身！"); else if(Math.random()<0.5) showDmg(player,0,"small",pick(JUDGE_HAIR)); } }
+   if(player.userData.head){ player.userData.head.rotation.x=-0.5; player.userData.head.rotation.z=-0.3; }
+   if(player.userData.armL) player.userData.armL.rotation.x=-2.2;
+   if(player.userData.armR) player.userData.armR.rotation.x=-2.0;
+   if(player.userData.mouth) player.userData.mouth.scale.set(1.7,2.4,1);
+   var hx=player.position.x-(srcX!==undefined?srcX:foe.position.x), hz=player.position.z-(srcZ!==undefined?srcZ:foe.position.z), hl=Math.sqrt(hx*hx+hz*hz)||1;
+   if(dmg>=12){ pVel.x=hx/hl*6; pVel.z=hz/hl*6; pVY=2.4; setPState("down",0.7); zoomOn(player,0.9); banner("髮型師倒地，圍裙也驚呆了！"); triggerEnv(player.position.x,player.position.z,2.4,2.6); }
+   else { pVel.x=hx/hl*3.6; pVel.z=hz/hl*3.6; setPState("hurt",0.22); }
+  }
+  pHP-=dmg*foeDmgMult(); syncBars();
+  if(pHP<=0) endFight(false);
+ }
+ function doAction(act){
+  if(!active||over||baldDone) return;
+  if(pState==="down"||pState==="air"||pState==="hurt") return;
+  var dx=foe.position.x-player.position.x, dz=foe.position.z-player.position.z;
+  var dist=Math.sqrt(dx*dx+dz*dz);
+  if(act!=="dash"&&act!=="block") player.rotation.y=Math.atan2(dx,dz);
+  var b=bounds();
+  if(act==="light"&&atkCD<=0){
+   comboStep=(comboWindow>0)?(comboStep+1)%3:0; comboWindow=0.75; atkCD=comboStep===2?0.5:0.26;
+   setPState("attack",0.24); pAtkType="light"+comboStep; AudioFX.snip();
+   if(dist>0.8&&dist<6){ player.position.x+=dx/dist*0.32; player.position.z+=dz/dist*0.32; }
+   var range=comboStep===2?1.9:1.55;
+   checkNPCHits(player,range*0.95,"player",comboStep===2);
+   if(dist<range){ if(comboStep===2) foeHit(15,{heavy:true,spin:true,knock:1.2}); else foeHit(comboStep===1?10:9,{}); }
+  }
+  else if(act==="heavy"&&atkCD<=0){ atkCD=0.72; setPState("spinatk",0.48); pAtkType="heavy"; pSpin=16; AudioFX.buzz(); checkNPCHits(player,2.0,"player",true); if(dist<2.1) foeHit(22,{heavy:true,knock:1.5}); triggerEnv(player.position.x,player.position.z,1.9,2.2); spawnPapers(player.position.x,1.3,player.position.z,10); }
+  else if(act==="upper"&&atkCD<=0){ atkCD=0.6; setPState("attack",0.34); pAtkType="upper"; AudioFX.snip(); checkNPCHits(player,1.5,"player",true); if(dist<1.6) foeHit(17,{heavy:true,launch:true,knock:0.7}); }
+  else if(act==="block"){ if(blockT<=0){ blockStart=fightT; } blockT=0.45; setPState("block",0.45); }
+  else if(act==="dash"&&dashCD<=0){ dashCD=0.9; pInvuln=0.28; setPState("dash",0.22); spawnParticles(player.position.x,0.8,player.position.z,0xffffff,10,1.4);
+   if(joyMag>0.2){ player.position.x=clamp(player.position.x+joyX*1.9,b.minX,b.maxX); player.position.z=clamp(player.position.z+joyZ*1.9,b.minZ,b.maxZ); }
+   else { var mx=keys["a"]?-1:keys["d"]?1:0, mz=keys["w"]?-1:keys["s"]?1:0; if(!mx&&!mz){ mx=dx>0?-1:1; } player.position.x=clamp(player.position.x+mx*1.7,b.minX,b.maxX); player.position.z=clamp(player.position.z+mz*1.7,b.minZ,b.maxZ); } AudioFX.spraySnd(); }
+  else if(act==="spray"&&spray>=100){ spray=0; AudioFX.spraySnd(); banner("定型噴霧全開！客人當場定格！"); zoomOn(foe,0.8); spawnParticles(foe.position.x,1.6,foe.position.z,0xbfe8ff,26,3.6); checkNPCHits(player,2.6,"player",false); foeAtkCD=Math.max(foeAtkCD,2.6); if(dist<3.4) foeHit(26,{heavy:true,knock:1}); else if(!escaping){ setFoeState("dizzy",1.6); makeStars(foe); } syncBars(); }
+ }
+ function foeAttack(dt){
+  if(escaping) return;
+  foeAtkCD-=dt; if(foeAtkCD>0||cryT>0||fState==="down"||fState==="air"||fState==="spin"||fState==="dizzy"||fState==="getup"||fState==="flee"||fState==="bald") return;
+  var dx=player.position.x-foe.position.x, dz=player.position.z-foe.position.z;
+  var dist=Math.sqrt(dx*dx+dz*dz)||1;
+  setFoeState("attack",0.4); fAtkType=foeCfg.style;
+  checkNPCHits(foe,1.6,"foe",false);
+  if(foeCfg.style==="student"){
+   if(dist<1.7 && Math.random()<0.45){ foeAtkCD=1.7; foe.userData.armR.rotation.x=-2.6; setTimeout(function(){ if(active&&!over){ var d2=Math.sqrt(Math.pow(player.position.x-foe.position.x,2)+Math.pow(player.position.z-foe.position.z,2)); if(d2<2.0) playerHit(6,foe.position.x,foe.position.z); } },400); UI.toast("書包重擊！"); }
+   else { foeAtkCD=2.0+Math.random()*0.5; for(var i=0;i<3;i++){ (function(k){ setTimeout(function(){ if(!active||over) return; makeProjectile(foeCfg.projColor,foe.position.x,1.7+k*0.15,foe.position.z,dx/dist*3.9+(Math.random()-0.5),dz/dist*3.9+(Math.random()-0.5),false); },k*180); })(i); } UI.toast("連環擲書！知識如雨點般落下！"); }
+  } else if(foeCfg.style==="auntie"){
+   if(dist<2.0){ foeAtkCD=1.9; setFoeState("spinatk",0.6); fSpin=13; setTimeout(function(){ if(!active||over) return; var d2=Math.sqrt(Math.pow(player.position.x-foe.position.x,2)+Math.pow(player.position.z-foe.position.z,2)); if(d2<2.1) playerHit(7,foe.position.x,foe.position.z); triggerEnv(foe.position.x,foe.position.z,2.0,2.4); checkNPCHits(foe,2.0,"foe",true); },480); UI.toast("手袋旋風！"); }
+   else if(slipperState==="ready"){ foeAtkCD=2.0; slipperState="flying"; slipper=makeProjectile(foeCfg.projColor,foe.position.x,1.4,foe.position.z,dx/dist*4.1,dz/dist*4.1,true); slipper.userData.isSlipper=true; }
+   else foeAtkCD=0.9;
+  } else {
+   if(dist<1.7){ foeAtkCD=1.7; playerHit(6,foe.position.x,foe.position.z); UI.toast("含淚衝鋒命中！"); triggerEnv(foe.position.x,foe.position.z,1.6,1.8); }
+   else if(dist>2.6 && Math.random()<0.6){ foeAtkCD=2.1; fCharge=1; fVel.x=dx/dist*5.5; fVel.z=dz/dist*5.5; setFoeState("charge",0.55); UI.toast("冠宇全速衝鋒——小心他剎不住！"); }
+   else foeAtkCD=0.8;
+  }
+ }
+ function animateFigure(fig,dt,isPlayer,moving){
+  var u=fig.userData; var t=fightT; var st=isPlayer?pState:fState;
+  if(st==="idle"||st==="flee"){
+   var run=st==="flee";
+   fig.position.y=Math.abs(Math.sin(t*(run?11:3.2)+(isPlayer?0:1.5)))*(run?0.09:0.045);
+   fig.rotation.z=Math.sin(t*2.1+(isPlayer?0:2))*0.04;
+   if(u.head) u.head.rotation.z=Math.sin(t*1.4)*0.05;
+   if(run){ if(u.armL){u.armL.rotation.x=Math.sin(t*11)*0.9;} if(u.armR){u.armR.rotation.x=-Math.sin(t*11)*0.9;} if(u.legL) u.legL.rotation.x=Math.sin(t*11)*0.65; if(u.legR) u.legR.rotation.x=-Math.sin(t*11)*0.65; fig.rotation.x=0.16; }
+   else { if(u.armL){ u.armL.rotation.x=-1.05+Math.sin(t*3.2)*0.12; u.armL.rotation.z=0.35; } if(u.armR){ u.armR.rotation.x=-1.15+Math.cos(t*3.2)*0.12; u.armR.rotation.z=-0.35; } if(u.legL) u.legL.rotation.x=Math.sin(t*3.2)*0.14; if(u.legR) u.legR.rotation.x=-Math.sin(t*3.2)*0.14; }
+  }
+  if(moving && st==="idle"){ if(u.legL) u.legL.rotation.x=Math.sin(t*11)*0.55; if(u.legR) u.legR.rotation.x=-Math.sin(t*11)*0.55; fig.position.y=Math.abs(Math.sin(t*11))*0.06; fig.rotation.x=0.08; }
+  if(st==="attack"){
+   var pt=isPlayer?pAtkType:fAtkType; var pr=1-(isPlayer?pStateT:fStateT)/0.34; pr=clamp(pr,0,1);
+   if(pt==="light0"){ if(u.armR) u.armR.rotation.x=-0.4-Math.sin(pr*Math.PI)*1.9; fig.rotation.x=Math.sin(pr*Math.PI)*0.14; }
+   else if(pt==="light1"){ if(u.armL) u.armL.rotation.x=-0.4-Math.sin(pr*Math.PI)*1.9; fig.rotation.x=Math.sin(pr*Math.PI)*0.14; }
+   else if(pt==="light2"||pt==="upper"){ if(u.armR) u.armR.rotation.x=-2.8+pr*1.2; if(u.armL) u.armL.rotation.x=-2.2; fig.position.y=Math.sin(pr*Math.PI)*0.28; fig.rotation.x=-Math.sin(pr*Math.PI)*0.2; }
+   else { if(u.armR) u.armR.rotation.x=-2.4; if(u.armL) u.armL.rotation.x=-1.6; }
+  }
+  if(st==="spinatk"){ fig.rotation.y+=(isPlayer?pSpin:fSpin)*dt; if(u.armL){u.armL.rotation.z=1.45; u.armL.rotation.x=-1.4;} if(u.armR){u.armR.rotation.z=-1.45; u.armR.rotation.x=-1.4;} }
+  if(st==="block"){ if(u.armL){u.armL.rotation.x=-1.7; u.armL.rotation.z=0.2;} if(u.armR){u.armR.rotation.x=-1.7; u.armR.rotation.z=-0.2;} fig.rotation.x=0.1; }
+  if(st==="hurt"){ fig.rotation.x=-0.32+Math.sin(t*30)*0.05; fig.rotation.z=Math.sin(t*26)*0.09; if(u.head) u.head.rotation.x=-0.5; }
+  if(st==="spin"){ fig.rotation.y+=fSpin*dt; if(u.armL) u.armL.rotation.z=1.5; if(u.armR) u.armR.rotation.z=-1.5; fig.rotation.z=0.12; }
+  if(st==="dizzy"){ if(u.head) u.head.rotation.z=Math.sin(t*5)*0.25; fig.rotation.z=Math.sin(t*4)*0.1; }
+  if(st==="down"||st==="bald"){ var target=st==="bald"?-0.5:-Math.PI/2*0.92; fig.rotation.x+=(target-fig.rotation.x)*Math.min(1,dt*8); if(st==="bald"){ fig.position.y=-0.25; if(u.armL){u.armL.rotation.x=-2.9;u.armL.rotation.z=0.7;} if(u.armR){u.armR.rotation.x=-2.9;u.armR.rotation.z=-0.7;} } else { if(u.armL) u.armL.rotation.z=1.2; if(u.armR) u.armR.rotation.z=-1.2; } }
+  if(st==="getup"){ fig.rotation.x+=(0-fig.rotation.x)*Math.min(1,dt*5); }
+  if(st==="air"){ if(u.legL) u.legL.rotation.x=0.7; if(u.legR) u.legR.rotation.x=-0.5; if(u.armL) u.armL.rotation.z=1.3; if(u.armR) u.armR.rotation.z=-1.3; }
+ }
+ function update(dt){
+  if(!active||over) return;
+  if(hitStop>0){ hitStop-=dt; updateParticles(dt); updateHairDebris(dt); updateCameraFight(dt); return; }
+  fightT+=dt;
+  atkCD=Math.max(0,atkCD-dt); dashCD=Math.max(0,dashCD-dt); blockT=Math.max(0,blockT-dt); pInvuln=Math.max(0,pInvuln-dt);
+  comboWindow=Math.max(0,comboWindow-dt); if(comboWindow<=0) comboStep=0;
+  if(comboTimer>0){ comboTimer-=dt; if(comboTimer<=0){ combo=0; syncBars(); } }
+  pStateT-=dt; fStateT-=dt;
+  if(pState!=="idle"&&pStateT<=0){ setPState("idle",0); Scene3D.resetPose(player); player.rotation.x=0; if(player.userData.mouth) player.userData.mouth.scale.set(1,1,1); }
+  if(fState!=="idle"&&fStateT<=0&&!baldDone){
+   if(escaping){ setFoeState("flee",999); }
+   else if(fState==="down"){ setFoeState("getup",0.55); banner("客人掙扎爬起，髮型已無力回天！"); }
+   else if(fState==="getup"){ setFoeState("idle",0); foe.rotation.x=0; Scene3D.resetPose(foe); clearStars(); }
+   else if(fState==="spin"){ setFoeState("dizzy",0.7); }
+   else if(fState==="dizzy"){ setFoeState("idle",0); clearStars(); Scene3D.resetPose(foe); }
+   else if(fState!=="flee"){ setFoeState("idle",0); Scene3D.resetPose(foe); foe.rotation.x=0; if(foe.userData.mouth) foe.userData.mouth.scale.set(1,1,1); }
+  }
+  /* A2：受擊狀態完結、回到 idle 後，若早已觸及逃走門檻，此刻才正式開始逃走 */
+  if(escapePending&&!escapeTriggered&&!baldDone&&fState==="idle"){ startEscape(); }
+  /* 逃跑計時與路線 */
+  var foeMoving=false;
+  if(escaping && !baldDone){
+   escapeTimer-=dt; syncBars();
+   if(escapeTimer<=0){ endEscapeEscaped(); return; }
+   if(fState==="flee"){
+    var s=street();
+    var tx, tz;
+    if(!foePassedDoor){ tx=s.doorX; tz=s.doorZ; if(Math.abs(foe.position.x-tx)<0.5 && Math.abs(foe.position.z-tz)<0.6) foePassedDoor=true; }
+    else { tx=Math.sin(fightT*0.7)*1.6; tz=s.endZ; }
+    var edx=tx-foe.position.x, edz=tz-foe.position.z, edl=Math.sqrt(edx*edx+edz*edz)||1;
+    var espd=foePassedDoor?2.75:3.1;
+    foe.position.x+=edx/edl*espd*dt; foe.position.z+=edz/edl*espd*dt; foe.rotation.y=Math.atan2(edx,edz); foeMoving=true;
+    /* 穿過人群製造混亂：路人受驚跳開／跌坐，不阻擋路線 */
+    npcs.forEach(function(n){ if(n.state==="watch"||n.state==="idle"){ var ndx=n.fig.position.x-foe.position.x, ndz=n.fig.position.z-foe.position.z; if(Math.sqrt(ndx*ndx+ndz*ndz)<0.95){ n.state="sit"; n.stateT=1.1; spawnPapers(n.fig.position.x,1.1,n.fig.position.z,5); UI.toast("逃跑的客人撞翻了路人，場面大亂！"); } } });
+    if(foe.position.z>=s.endZ-0.3){ endEscapeEscaped(); return; }
+   }
+  }
+  var canMove=(pState==="idle"||pState==="block");
+  var mx=0,mz=0;
+  if(canMove){
+   if(keys["w"]) mz-=1; if(keys["s"]) mz+=1; if(keys["a"]) mx-=1; if(keys["d"]) mx+=1;
+   if(joyMag>0){ mx=joyX; mz=joyZ; }
+   var mm=Math.sqrt(mx*mx+mz*mz); if(mm>1){ mx/=mm; mz/=mm; }
+   var spd=(escaping?3.3:2.8)*(keys["shift"]?1.45:1)*(joyMag>0?Math.max(0.35,joyMag):1);
+   var b=bounds(); player.position.x=clamp(player.position.x+mx*spd*dt,b.minX,b.maxX); player.position.z=clamp(player.position.z+mz*spd*dt,b.minZ,b.maxZ);
+   if(mx||mz) player.rotation.y=Math.atan2(mx,mz);
+  }
+  player.position.x+=pVel.x*dt; player.position.z+=pVel.z*dt; clampFig(player); pVel.x*=Math.pow(0.001,dt); pVel.z*=Math.pow(0.001,dt); if(Math.abs(pVel.x)<0.05)pVel.x=0; if(Math.abs(pVel.z)<0.05)pVel.z=0;
+  foe.position.x+=fVel.x*dt; foe.position.z+=fVel.z*dt; if(fState!=="flee") clampFig(foe); else { var ss=street(); foe.position.x=clamp(foe.position.x,ss.minX-0.6,ss.maxX+0.6); foe.position.z=clamp(foe.position.z,ss.minZ,ss.maxZ+0.6); }
+  var foeWasCharge=(fState==="charge");
+  fVel.x*=Math.pow(0.002,dt); fVel.z*=Math.pow(0.002,dt); if(Math.abs(fVel.x)<0.05)fVel.x=0; if(Math.abs(fVel.z)<0.05)fVel.z=0;
+  if(foeWasCharge && fStateT<0.25 && (Math.abs(foe.position.x)>4.6||Math.abs(foe.position.z)>3.4|| (Math.abs(fVel.x)<1&&Math.abs(fVel.z)<1))){ setFoeState("dizzy",1.5); makeStars(foe); fCharge=0; banner("衝鋒剎不住，客人自己撞暈了！"); triggerEnv(foe.position.x,foe.position.z,2.2,2.8); spawnPapers(foe.position.x,1.4,foe.position.z,14); camShake=Math.max(camShake,0.35); }
+  if(fState==="air"||fVY!==0){ foe.position.y+=fVY*dt; fVY-=11*dt; if(foe.position.y<=0){ foe.position.y=0; if(fState==="air"){ /* A2：逃走期間被挑飛落地也要先倒地，等 down 狀態完結才由狀態機恢復 flee，不可即時彈起繼續逃 */ setFoeState("down",0.95); fVY=0; if(!escaping){ camShake=Math.max(camShake,0.4); triggerEnv(foe.position.x,foe.position.z,2.6,3); spawnPapers(foe.position.x,0.6,foe.position.z,18); banner(pick(JUDGE_DOWN)); } } else fVY=0; } }
+  if(pVY!==0){ player.position.y+=pVY*dt; pVY-=11*dt; if(player.position.y<=0){player.position.y=0;pVY=0;} }
+  if(Math.abs(fVel.x)+Math.abs(fVel.z)>4) triggerEnv(foe.position.x,foe.position.z,1.1,2.4);
+  if(Math.abs(pVel.x)+Math.abs(pVel.z)>4) triggerEnv(player.position.x,player.position.z,1.1,2.4);
+  if(cryT>0){ cryT-=dt; }
+  else if(foeCfg.style==="recruit"&&!escaping){ cryCD-=dt; if(cryCD<=0 && fState==="idle"){ cryT=2.0; cryCD=6+Math.random()*2; AudioFX.cry(); setFoeState("dizzy",2.0); makeStars(foe); UI.toast("冠宇哭喊起來，破綻大開！"); } }
+  if(fState==="idle"&&!escaping){
+   var dx=player.position.x-foe.position.x, dz=player.position.z-foe.position.z;
+   var dist=Math.sqrt(dx*dx+dz*dz);
+   var stopD= foeCfg.style==="auntie"?1.5:1.3;
+   if(dist>stopD){ foe.position.x+=dx/dist*foeCfg.speed*dt; foe.position.z+=dz/dist*foeCfg.speed*dt; foe.rotation.y=Math.atan2(dx,dz); foeMoving=true; }
+   else foe.rotation.y=Math.atan2(dx,dz);
+  }
+  if(cryT<=0&&!escaping) foeAttack(dt);
+  animateFigure(player,dt,true,canMove&&(mx||mz));
+  animateFigure(foe,dt,false,foeMoving);
+  starMeshes.forEach(function(s){ var a=fightT*4+s.off; s.mesh.position.set(s.fig.position.x+Math.cos(a)*0.42, s.fig.position.y+2.15+Math.sin(fightT*6+s.off)*0.07, s.fig.position.z+Math.sin(a)*0.42); s.mesh.rotation.y+=dt*5; });
+  updateNPCs(dt); updateParticles(dt); updateHairDebris(dt); updateProps(dt); updateCameraFight(dt);
+  for(var i=projectiles.length-1;i>=0;i--){
+   var p=projectiles[i]; p.life-=dt; p.mesh.position.x+=p.vx*dt; p.mesh.position.z+=p.vz*dt; p.mesh.rotation.y+=dt*6; p.mesh.rotation.x+=dt*4;
+   /* 投射物可誤中路人 */
+   var hitNPC=false;
+   for(var ni=0;ni<npcs.length;ni++){ var n=npcs[ni]; if(n.state==="gone"||n.state==="flee") continue; var ndx=n.fig.position.x-p.mesh.position.x, ndz=n.fig.position.z-p.mesh.position.z; if(Math.sqrt(ndx*ndx+ndz*ndz)<0.55){ npcHit(n,"foe",false); hitNPC=true; break; } }
+   if(hitNPC){ Scene3D.getScene().remove(p.mesh); projectiles.splice(i,1); continue; }
+   var ddx=player.position.x-p.mesh.position.x, ddz=player.position.z-p.mesh.position.z;
+   var dd=Math.sqrt(ddx*ddx+ddz*ddz);
+   if(dd<0.6 && pState!=="down"){
+    if(p.mesh.userData.isSlipper){ slipperState="floor"; p.mesh.position.y=0.15; UI.toast("拖鞋掉在地上了！走過去拾起，再按剪擲回去！"); slipper=p.mesh; projectiles.splice(i,1); continue; }
+    else playerHit(4,p.mesh.position.x,p.mesh.position.z);
+    Scene3D.getScene().remove(p.mesh); projectiles.splice(i,1); continue;
+   }
+   if(p.life<=0||Math.abs(p.mesh.position.x)>8||p.mesh.position.z<-6||p.mesh.position.z>24){ if(p.mesh.userData.isSlipper){ slipperState="floor"; p.mesh.position.y=0.15; slipper=p.mesh; projectiles.splice(i,1); continue; } Scene3D.getScene().remove(p.mesh); projectiles.splice(i,1); }
+  }
+  if(slipperState==="floor"&&slipper){
+   var sx=player.position.x-slipper.position.x, sz=player.position.z-slipper.position.z;
+   if(Math.sqrt(sx*sx+sz*sz)<0.7){ slipperState="held"; Scene3D.getScene().remove(slipper); slipper=null; UI.toast("拾到拖鞋！按 J 或剪擲向客人！"); }
+  }
+ }
+ function updateParticles(dt){
+  var sc=Scene3D.getScene();
+  for(var i=particles.length-1;i>=0;i--){ var p=particles[i]; p.life-=dt; p.mesh.position.x+=p.vx*dt; p.mesh.position.y+=p.vy*dt; p.mesh.position.z+=p.vz*dt; p.vy-=3.2*dt; if(p.mesh.position.y<0.04){p.mesh.position.y=0.04; p.vy=0; p.vx*=0.9; p.vz*=0.9;} p.mesh.rotation.x+=p.rx*dt; p.mesh.rotation.z+=p.rz*dt; if(p.life<=0){ sc.remove(p.mesh); particles.splice(i,1); } }
+ }
+ function updateHairDebris(dt){
+  var sc=Scene3D.getScene();
+  for(var i=hairDebris.length-1;i>=0;i--){ var p=hairDebris[i]; p.life-=dt;
+   if(p.ground===0){ p.mesh.position.x+=p.vx*dt; p.mesh.position.y+=p.vy*dt; p.mesh.position.z+=p.vz*dt; p.vy-=9*dt; p.mesh.rotation.x+=p.rx*dt; p.mesh.rotation.z+=p.rz*dt; if(p.mesh.position.y<=0.08){ p.mesh.position.y=0.08; p.ground=1; } }
+   if(p.life<=0){ sc.remove(p.mesh); hairDebris.splice(i,1); } }
+ }
+ function updateProps(dt){
+  envProps.forEach(function(p){
+   if(p.state!=="fly") return;
+   p.mesh.position.x+=p.vx*dt; p.mesh.position.y+=p.vy*dt; p.mesh.position.z+=p.vz*dt; p.vy-=9*dt;
+   p.mesh.rotation.x+=p.rx*dt; p.mesh.rotation.z+=p.rz*dt;
+   if(p.mesh.position.y<=p.h/2){ p.mesh.position.y=p.h/2; if(Math.abs(p.vy)>1.2){ p.vy*=-0.35; p.vx*=0.6; p.vz*=0.6; spawnParticles(p.mesh.position.x,0.4,p.mesh.position.z,0xffffff,5,1.4); } else { p.state="fallen"; p.mesh.rotation.x=Math.PI/2*0.9; } }
+   p.mesh.position.x=clamp(p.mesh.position.x,-5.6,5.6); p.mesh.position.z=clamp(p.mesh.position.z,-3.8,21);
+  });
+ }
+ function updateCameraFight(dt){
+  var cam=Scene3D.getCamera(); if(!cam) return;
+  camShake=Math.max(0,camShake-dt*1.6);
+  var shx=(Math.random()-0.5)*camShake*0.35, shy=(Math.random()-0.5)*camShake*0.25;
+  if(camZoomT>0 && camZoomTarget){
+   camZoomT-=dt;
+   var f=camZoomTarget; var fx=f.position.x, fz=f.position.z; var ang=f.rotation.y||0;
+   var cx=fx+Math.sin(ang)*1.35, cz=fz+Math.cos(ang)*1.35;
+   cam.position.set(cx+shx,1.72+shy,cz); cam.lookAt(fx,f.position.y+1.62,fz);
+   if(camZoomT<=0) camZoomTarget=null;
+   return;
+  }
+  var midx=(player.position.x+foe.position.x)/2, midz=(player.position.z+foe.position.z)/2;
+  if(escaping){
+   /* 追逐鏡頭：跟隨兩人中點向街上移動，保持兩人入鏡 */
+   var distZ=Math.abs(player.position.z-foe.position.z);
+   cam.position.set(midx*0.55+shx, 5.4+Math.min(2,distZ*0.12)+shy, midz+8.8);
+   cam.lookAt(midx*0.7,0.8,midz+0.6);
+  } else {
+   cam.position.set(midx*0.25+shx,5.2+shy,8.6+Math.abs(midx)*0.15);
+   cam.lookAt(midx*0.5,0.8,midz*0.5);
+  }
+ }
+ function bindKeys(){
+  window.addEventListener("keydown",function(e){
+   var k=e.key.toLowerCase(); keys[k]=true; if(e.key==="Shift") keys["shift"]=true;
+   if(G.phase!=="fight") return;
+   if(k==="j"){ if(slipperState==="held"){ slipperState="ready"; foeHit(16,{heavy:true,knock:1.3}); banner("拖鞋回擊，正中面門！"); } else doAction("light"); }
+   if(k==="k") doAction("heavy");
+   if(k==="u") doAction("upper");
+   if(k==="l") doAction("block");
+   if(k===" "){ e.preventDefault(); doAction("spray"); }
+  });
+  window.addEventListener("keyup",function(e){ keys[e.key.toLowerCase()]=false; if(e.key==="Shift") keys["shift"]=false; });
+  document.querySelectorAll("#fightPad button").forEach(function(b){
+   b.addEventListener("pointerdown",function(e){ e.preventDefault();
+    if(b.dataset.act==="light"&&slipperState==="held"){ slipperState="ready"; foeHit(16,{heavy:true,knock:1.3}); banner("拖鞋回擊，正中面門！"); return; }
+    doAction(b.dataset.act); });
+  });
+  var joyBase=document.getElementById("joyBase"), joyKnob=document.getElementById("joyKnob"), movePadEl=document.getElementById("movePad");
+  function joyUpdate(e){
+   if(!joyBase) return;
+   var r=joyBase.getBoundingClientRect(); var cx=r.left+r.width/2, cy=r.top+r.height/2;
+   var dx=e.clientX-cx, dy=e.clientY-cy; var max=Math.max(20,r.width/2-8); var d=Math.sqrt(dx*dx+dy*dy);
+   if(d>max){ dx=dx/d*max; dy=dy/d*max; d=max; }
+   if(joyKnob) joyKnob.style.transform="translate("+dx+"px,"+dy+"px)";
+   var nx=dx/max, ny=dy/max, mag=Math.sqrt(nx*nx+ny*ny);
+   if(mag<0.16){ joyX=0; joyZ=0; joyMag=0; } else { joyX=nx; joyZ=ny; joyMag=Math.min(1,mag); }
+  }
+  if(joyBase){
+   joyBase.addEventListener("pointerdown",function(e){ e.preventDefault(); joyPointerId=e.pointerId; try{ joyBase.setPointerCapture(e.pointerId); }catch(err){} if(movePadEl) movePadEl.classList.add("active"); joyUpdate(e); });
+   joyBase.addEventListener("pointermove",function(e){ if(joyPointerId!==null && e.pointerId===joyPointerId) joyUpdate(e); });
+   function joyEnd(e){ if(joyPointerId!==null && e.pointerId!==joyPointerId) return; resetJoy(); }
+   joyBase.addEventListener("pointerup",joyEnd); joyBase.addEventListener("pointercancel",joyEnd);
+   joyBase.addEventListener("lostpointercapture",function(){ resetJoy(); });
+  }
+ }
+ return { start:start, update:update, bindKeys:bindKeys, doAction:doAction, isActive:function(){return active;}, getStats:function(){ return {npcHits:npcHitCount, foeHairLeft:foeHair.length, foeHairTotal:foeHairTotal, playerHairLeft:playerHair.length, escaping:escaping}; } };
+})();
+
+/* ================= M8 · UI ================= */
+var UI=(function(){
+ function $(id){ return document.getElementById(id); }
+ var toastTimer=null;
+ function toast(msg){ var t=$("toast"); t.textContent=msg; t.style.display="block"; clearTimeout(toastTimer); toastTimer=setTimeout(function(){ t.style.display="none"; },2200); }
+ /* 工具即時浮動回饋：在畫面中央偏上浮起，令玩家即刻知道剛才那一下做了甚麼 */
+ function floatFx(text,cls){
+  var wrap=document.getElementById("stageWrap"); if(!wrap) return;
+  var olds=wrap.querySelectorAll(".fxFloat"); if(olds.length>6 && olds[0].parentNode) olds[0].parentNode.removeChild(olds[0]);
+  var d=document.createElement("div"); d.className="fxFloat "+(cls||""); d.textContent=text;
+  d.style.left=(36+Math.random()*28)+"%"; d.style.top=(30+Math.random()*7)+"%";
+  wrap.appendChild(d);
+  setTimeout(function(){ if(d.parentNode) d.parentNode.removeChild(d); },980);
+ }
+ function say(who,text){ $("bubbleWho").textContent=who; $("bubbleText").textContent=text; }
+ function updateHUD(){
+  var cust=currentCust();
+  $("custLab").textContent=cust?("第 "+(G.custIdx+1)+" 位 · "+cust.name):"—";
+  $("moneyLab").textContent="$"+G.money;
+  $("timeLab").textContent=Math.max(0,Math.ceil(G.timeLeft));
+  $("moodBar").style.width=clamp(G.mood,0,100)+"%";
+  $("moodBar").style.background= G.mood<30?"#ff5d47":"#ffb02e";
+  var blocks=Scene3D.getHairBlocks();
+  if(blocks.length){
+   var done=blocks.reduce(function(s,b){ return s+clamp(1-Math.abs(b.cur-b.target)/Math.max(1.5,b.cur),0,1); },0)/blocks.length;
+   $("progBar").style.width=Math.round(done*100)+"%";
+  }
+  $("wetLab").textContent= G.wet?("💦 濕髮中（"+Math.ceil(G.wetTimer)+"s）剪得更準"):(G.cleaned?"🌀 已清理碎髮":"");
+  var rows=ZONES.map(function(z){
+   var bs=blocks.filter(function(b){return b.zone===z.id;});
+   var cur= bs.length? (bs.reduce(function(s,b){return s+b.cur;},0)/bs.length).toFixed(1):"—";
+   return "<div class='row'><span>"+z.name+"</span><span>現在 <b>"+cur+"</b>／目標 <b>"+cust.target[z.id].toFixed(1)+"cm</b></span></div>";
+  }).join("");
+  $("targetRows").innerHTML="<div style='font-weight:900;margin-bottom:2px'>「"+cust.styleName+"」— "+cust.name+"，"+cust.age+"歲，"+cust.job+"</div>"+rows;
+  updateToolInfo(blocks);
+ }
+ /* 所選工具的用途與當前狀態＋工具鏈進度：令每件工具的意義與缺失步驟在過程中一直可見 */
+ var TOOL_META={
+  comb:{icon:"🪮",name:"梳",purpose:"梳順防滑手"},
+  spray:{icon:"💦",name:"噴水",purpose:"濕髮更準，30 秒內剪裁誤差大減"},
+  scissors:{icon:"✂️",name:"剪刀",purpose:"精細逐少修剪（每次約 0.4cm）"},
+  clipper:{icon:"🔌",name:"電剪",purpose:"快速大面積推短至檔位長度"},
+  razor:{icon:"🪒",name:"剃刀",purpose:"修邊界與頸線，整齊加成大但高風險"},
+  dryer:{icon:"🌬️",name:"吹風機",purpose:"收尾定型，解除整齊／心情上限"},
+  vacuum:{icon:"🌀",name:"吸頭機",purpose:"吸走碎髮，決定乾淨度"}
+ };
+ var CHAIN_DEFS=[["comb","梳順"],["spray","噴水"],["cut","剪髮"],["edge","修邊"],["dry","定型"],["vacuum","吸碎髮"]];
+ function updateToolInfo(blocks){
+  var ti=$("toolInfo"), ci=$("chainInfo"); if(!ti||!ci) return;
+  blocks=blocks||[];
+  var combedRatio=blocks.length? blocks.filter(function(b){return b.combed;}).length/blocks.length : 0;
+  var edgeBlocks=blocks.filter(function(b){return b.zone==="left"||b.zone==="right"||b.zone==="back";});
+  var edgedZones=ZONES.filter(function(z){ return (z.id==="left"||z.id==="right"||z.id==="back") && edgeBlocks.some(function(b){return b.zone===z.id && b.edged;}); }).map(function(z){return z.name;});
+  var meta=TOOL_META[G.tool]||TOOL_META.scissors;
+  var status="";
+  if(G.tool==="comb") status="已梳順 "+Math.round(combedRatio*100)+"%"+(combedRatio>=0.99?"（全部梳順，剪裁最準）":"（未梳順的髮束剪時易滑手）");
+  else if(G.tool==="spray") status= G.wet?("濕髮中，剩 "+Math.ceil(G.wetTimer)+" 秒"):(G.sprayUsed?"已乾透，可再噴濕":"未噴水（乾髮剪裁易滑手）");
+  else if(G.tool==="scissors"){
+   var miss=[]; if(combedRatio<0.6) miss.push("未梳順"); if(!G.wet) miss.push("未噴水");
+   status= miss.length?("狀態未足："+miss.join("、")+"，容易滑手"):"狀態最佳：已梳順＋濕髮，完全精準";
+  }
+  else if(G.tool==="clipper") status="目前檔位 "+G.guard.toFixed(1)+"cm"+(combedRatio<0.6?"（未梳順有機會推歪）":"");
+  else if(G.tool==="razor") status= edgedZones.length?("已修邊："+edgedZones.join("、")):"尚未修邊（只用於兩鬢／後腦，接近目標時使用）";
+  else if(G.tool==="dryer") status= G.dried?"已定型 ✅":"尚未定型：整齊上限 70、心情上限 85";
+  else if(G.tool==="vacuum") status= G.cleaned?"已吸乾淨 ✅":("碎髮 "+G.loose+" 束未清：乾淨上限 68");
+  ti.innerHTML="<b>"+meta.icon+" "+meta.name+"</b>："+meta.purpose+"<br/>狀態："+status;
+  var steps={
+   comb: combedRatio>=0.6, spray: !!G.sprayUsed, cut: !!G.cutDone,
+   edge: edgedZones.length>0, dry: !!G.dried, vacuum: !!G.cleaned
+  };
+  ci.innerHTML="<div style='font-weight:900'>🔗 工具鏈</div>"+CHAIN_DEFS.map(function(d){
+   return "<span class='cstep "+(steps[d[0]]?"done":"miss")+"'>"+(steps[d[0]]?"✓ ":"○ ")+d[1]+"</span>";
+  }).join("");
+  var warns=[];
+  if(!G.dried) warns.push("尚未吹風定型");
+  if(!G.cleaned && G.cutDone) warns.push("尚未吸走碎髮");
+  if(combedRatio<0.6 && !G.cutDone) warns.push("尚未梳順便剪會滑手");
+  if(warns.length) ci.innerHTML+="<div id='chainWarn'>⚠️ "+warns.join(" · ")+"</div>";
+ }
+ function stars(n){ var s=""; for(var i=0;i<5;i++) s+= i<n?"★":"☆"; return s; }
+ /* 驗收單工具鏈欄：逐步顯示完成／欠缺、次序是否正確、加成與封頂說明 */
+ function chainHtml(score){
+  var ch=score.chain; if(!ch) return "";
+  var names={comb:"梳順",spray:"噴水",cut:"剪髮",edge:"剃刀修邊",dry:"吹風定型",vacuum:"吸走碎髮"};
+  var order=["comb","spray","cut","edge","dry","vacuum"];
+  var marks=order.map(function(s){ return (ch.steps[s]?"✅ ":"❌ ")+names[s]; }).join("　");
+  var notes=[];
+  if(score.neatCapped) notes.push("未吹風定型：整齊分上限 70");
+  if(score.moodCapped) notes.push("未吹風定型：心情分上限 85");
+  if(!ch.steps.vacuum) notes.push("未吸走碎髮：乾淨分受碎髮拖低");
+  if(!ch.steps.edge) notes.push("未用剃刀修邊：少了修邊整齊加成");
+  var h="<h3 style='margin:12px 0 2px'>🔗 工具鏈</h3>"+
+   "<div style='font-size:13.5px;line-height:1.7'>"+marks+"</div>"+
+   "<div class='scoreRow'><span>🔗 工具鏈加成（完成 "+ch.stepsDone+"/6 步"+(ch.orderOk?"，次序正確":"，次序有誤")+"）</span><b>+"+ch.bonus+" 分</b></div>";
+  if(notes.length) h+="<div style='font-size:13px;color:var(--muted);line-height:1.6'>"+notes.join("；")+"。</div>";
+  return h;
+ }
+ function showReceipt(score,paid,extraHtml){
+  var cust=currentCust();
+  var worstHtml=score.worst.map(function(w){
+   var dir= w.b.cur>w.b.target?("還長 "+w.err.toFixed(1)+"cm"):("剪短了 "+w.err.toFixed(1)+"cm");
+   return "<div class='scoreRow'><span>📍 "+ZONE_NAME[w.b.zone]+"</span><b>"+dir+"</b></div>";
+  }).join("");
+  var quote= score.total>=70?cust.lines.good: score.total>=50?cust.lines.mid: cust.lines.bad;
+  var quip=cust.quips[G.custIdx%cust.quips.length];
+  $("receiptCard").innerHTML=
+   "<h2>🧾 驗收單 — "+cust.name+"「"+cust.styleName+"」</h2>"+
+   "<div class='stars'>"+stars(score.stars)+"</div>"+
+   "<div style='font-size:34px;font-weight:900'>"+score.total+" 分</div>"+
+   "<div class='scoreRow'><span>📏 長度</span><b>"+score.length+"</b></div>"+
+   "<div class='scoreRow'><span>🧹 整齊</span><b>"+score.neat+"</b></div>"+
+   "<div class='scoreRow'><span>⚖️ 對稱</span><b>"+score.symmetry+"</b></div>"+
+   "<div class='scoreRow'><span>✨ 乾淨</span><b>"+score.clean+"</b></div>"+
+   "<div class='scoreRow'><span>⏱️ 準時</span><b>"+score.timely+"</b></div>"+
+   "<div class='scoreRow'><span>😊 心情</span><b>"+score.mood+"</b></div>"+
+   chainHtml(score)+
+   "<h3 style='margin:12px 0 2px'>📍 最離譜的位置</h3>"+worstHtml+
+   "<div class='quote'>💬 "+cust.name+"：「"+quote+"」<br/><span style='color:var(--muted)'>評語："+quip+"</span></div>"+
+   (extraHtml||"")+
+   "<div class='scoreRow' style='font-size:17px'><span>💰 實收</span><b>$"+paid+"（快剪 $"+cust.price+(score.tip?" ＋ 小費 $"+score.tip:"")+"）</b></div>"+
+   "<button class='bigBtn' id='nextBtn'>"+(G.custIdx>=CUSTOMERS.length-1?"完成結算 🏁":"下一位客人 ➜")+"</button>";
+  $("receiptOverlay").classList.add("show");
+  $("nextBtn").addEventListener("click",function(){ $("receiptOverlay").classList.remove("show"); Flow.nextCustomer(); });
+ }
+ function showEnd(){
+  var total=G.results.reduce(function(s,r){return s+r.paid;},0);
+  var wins=G.results.filter(function(r){return r.fight==="win"||r.fight==="bald";}).length;
+  var fights=G.results.filter(function(r){return r.fight;}).length;
+  var rows=G.results.map(function(r,i){ var lab=r.fight==="win"?" · 開打獲勝 🥊":r.fight==="bald"?" · 光頭衝擊投降 🪞":r.fight==="escaped"?" · 客人逃走 💨":r.fight?" · 開打落敗 💇":""; return "<div class='scoreRow'><span>"+(i+1)+". "+r.name+"「"+r.style+"」</span><b>"+r.total+"分 · $"+r.paid+lab+"</b></div>"; }).join("");
+  $("endCard").innerHTML="<h2>🌙 第 1 天結束</h2>"+rows+
+   "<div class='scoreRow' style='font-size:18px'><span>💰 今日總收入</span><b>$"+total+"</b></div>"+
+   "<p>開打場數："+fights+"（贏 "+wins+"）｜錢包結餘：$"+G.money+"｜名聲："+(G.rep===undefined?100:G.rep)+" / 100</p>"+
+   "<p style='color:var(--muted)'>"+(fights===0?"全日沒有開打，手藝不錯啊師傅！":wins===fights?"剪得不好也能打贏，你是否入錯行了？":"被客人反剪的那個頭……明天戴帽上班吧。")+"</p>"+
+   "<button class='bigBtn' id='againBtn'>🔄 再玩一天</button>";
+  $("endOverlay").classList.add("show");
+  $("againBtn").addEventListener("click",function(){ location.reload(); });
+ }
+ return { toast:toast, say:say, updateHUD:updateHUD, showReceipt:showReceipt, showEnd:showEnd, floatFx:floatFx };
+})();
+/* ================= M9 · FLOW 流程控制 ================= */
+var Flow=(function(){
+ var timerAcc=0;
+ function startDay(){
+  G.phase="cut"; G.custIdx=0; G.money=0; G.rep=100; G.results=[];
+  document.getElementById("introOverlay").classList.remove("show");
+  loadCustomer();
+ }
+ function loadCustomer(){
+  var cust=currentCust();
+  G.phase="cut"; G.mood=100; G.timeLeft=150; G.wet=false; G.wetTimer=0; G.cleaned=false; G.loose=0; G.combedCount=0; G.dried=false; G.sprayUsed=false; G.cutDone=false; G.edgedZones={}; G.chainOrder=[]; G.catastrophic=false; G.catReason=""; G.score=null;
+  Scene3D.setCustomer(cust); Scene3D.clearLoose(); Scene3D.updateCamera();
+  document.getElementById("phaseLab").textContent="✂️ 剪髮中";
+  UI.say(cust.name,"「"+cust.ask+"」— 想要「"+cust.styleName+"」");
+  UI.toast("👤 第 "+(G.custIdx+1)+" 位："+cust.name+"（難度 "+cust.diff+"/5）想要「"+cust.styleName+"」");
+  UI.updateHUD();
+ }
+ function finishCut(forced){
+  if(G.phase!=="cut") return;
+  var score=ScoreEngine.compute(); G.score=score;
+  var needFight= forced||G.catastrophic||score.total<50||G.mood<=0;
+  if(needFight){
+   G.phase="fight";
+   document.getElementById("phaseLab").textContent="🥊 開打中！";
+   if(G.catReason) UI.toast("💥 "+G.catReason);
+   else if(score.total<50) UI.toast("💥 總分只有 "+score.total+" 分，客人掀桌開打！");
+   AudioFX.alarm();
+   setTimeout(function(){ FightEngine.start(function(res){ settleAfterFight(res); }); },900);
+  } else {
+   settle(score.tip>=0?currentCust().price+score.tip:currentCust().price, null);
+  }
+ }
+ function settleAfterFight(result){
+  var cust=currentCust(), score=G.score;
+  var stats=(typeof FightEngine.getStats==="function")?FightEngine.getStats():{npcHits:0};
+  var npcPenalty=Math.min(6,(stats.npcHits||0)*2);
+  var paid, extra="", fightTag="";
+  if(result===true||result==="caught"){
+   paid=Math.round(cust.price*0.5); G.money+=paid; AudioFX.win(); fightTag="win";
+   if(result==="caught") extra="<div class='quote'>🏃 <b>追捕成功！</b>"+cust.name+" 逃到街上仍被你追上打倒，垃圾桶與紙箱一同見證。留下半價 $"+paid+"，拖着殘餘髮型離開了。</div>";
+   else extra="<div class='quote'>🥊 <b>開打獲勝！</b>"+cust.name+" 被你打得心服口服，留下半價 $"+paid+" 摸着不好的髮型離開了。</div>";
+  } else if(result==="bald"){
+   paid=Math.round(cust.price*0.5); G.money+=paid; AudioFX.win(); fightTag="bald";
+   extra="<div class='quote'>🪞 <b>光頭衝擊結算！</b>"+cust.name+" 的頭髮被一束束打甩，最後一束也不剩。他掩面跪地投降：頭可斷，髮型已斷，實在打不下去了。留下半價 $"+paid+"，以全光頭造型離開。</div>";
+  } else if(result==="escaped"){
+   paid=0; fightTag="escaped"; var repLoss=8; G.rep=Math.max(0,(G.rep||100)-repLoss);
+   extra="<div class='quote'>💨 <b>客人成功逃走！</b>"+cust.name+" 一路撞翻垃圾桶與紙箱，消失在街道盡頭，連一元也沒有留下。判語：追逐雖敗，髮型之仇未報；名聲輕扣 "+repLoss+" 點，街坊只會記得那顆逃跑的光頭雛形。</div>";
+  } else {
+   paid=-50; G.money+=paid; AudioFX.cry(); fightTag="lose";
+   var cap=Scene3D.getBarberGroup().userData.cap; if(cap) cap.material=new THREE.MeshLambertMaterial({color:0xff00ff});
+   extra="<div class='quote'>💇 <b>開打落敗！</b>"+cust.name+" 反手為你剪了一個<b>粉紅社會性死亡頭</b>（你的帽子變成了粉紅色），還要從你的錢包扣除 $50 醫藥費。這不是遊戲結束，而是笑着被扣錢。</div>";
+  }
+  if(npcPenalty>0){ G.rep=Math.max(0,(G.rep||100)-npcPenalty); extra+="<div class='quote'>👥 <b>誤傷路人 "+stats.npcHits+" 次</b>：帽子飛起、路人跌坐尖叫，名聲輕扣 "+npcPenalty+" 點。此事不會帶來任何分數，只會帶來笑聲與搖頭。</div>"; }
+  if(stats.foeHairTotal){ extra+="<div class='scoreRow'><span>💇 客人剩餘頭髮</span><b>"+stats.foeHairLeft+" / "+stats.foeHairTotal+" 束</b></div><div class='scoreRow'><span>⭐ 名聲</span><b>"+G.rep+" / 100</b></div>"; }
+  G.results.push({ name:cust.name, style:cust.styleName, total:score.total, paid:paid, fight:fightTag });
+  G.phase="receipt";
+  document.getElementById("phaseLab").textContent="🧾 驗收完成";
+  UI.updateHUD();
+  UI.showReceipt(score,paid,extra);
+ }
+ function settle(paid,fight){
+  var cust=currentCust(), score=G.score;
+  G.money+=paid; AudioFX.coin();
+  G.results.push({ name:cust.name, style:cust.styleName, total:score.total, paid:paid, fight:fight });
+  G.phase="receipt";
+  document.getElementById("phaseLab").textContent="🧾 驗收完成";
+  UI.updateHUD();
+  UI.showReceipt(score,paid,"");
+ }
+ function nextCustomer(){
+  G.custIdx++;
+  if(G.custIdx>=CUSTOMERS.length){ G.phase="done"; UI.showEnd(); }
+  else loadCustomer();
+ }
+ function update(dt){
+  if(G.phase==="cut"){
+   timerAcc+=dt;
+   if(timerAcc>=1){ timerAcc=0; G.timeLeft=Math.max(0,G.timeLeft-1); G.mood=clamp(G.mood-0.12,0,100); UI.updateHUD(); if(G.timeLeft<=0){ UI.toast("⏰ 時間到！自動完成驗收"); finishCut(false); } }
+  }
+ }
+ return { startDay:startDay, loadCustomer:loadCustomer, finishCut:finishCut, nextCustomer:nextCustomer, update:update };
+})();
+/* ================= 初始化 / 輸入綁定 ================= */
+(function boot(){
+ var stage=document.getElementById("stage");
+ function guardUI(){
+  var gb=document.getElementById("guardBox");
+  GUARDS.forEach(function(gv){
+   var b=document.createElement("button"); b.className="guard"+(gv===G.guard?" on":""); b.textContent=gv.toFixed(1);
+   b.addEventListener("click",function(){ G.guard=gv; gb.querySelectorAll(".guard").forEach(function(x){x.classList.remove("on");}); b.classList.add("on"); AudioFX.buzz(); });
+   gb.appendChild(b);
+  });
+ }
+ function setTool(t){
+  G.tool=t;
+  document.querySelectorAll(".tool").forEach(function(x){ x.classList.toggle("on",x.dataset.tool===t); });
+  document.getElementById("guardBox").classList.toggle("show",t==="clipper");
+  UI.updateHUD();
+ }
+ document.querySelectorAll(".tool").forEach(function(b){ b.addEventListener("click",function(){ setTool(b.dataset.tool); }); });
+ var toolKeys={"1":"comb","2":"spray","3":"scissors","4":"clipper","5":"razor","6":"dryer","7":"vacuum"};
+ var ghostHeld=false;
+ window.addEventListener("keydown",function(e){
+  if(G.phase==="cut"){
+   if(toolKeys[e.key]) setTool(toolKeys[e.key]);
+   if(e.key.toLowerCase()==="q") Scene3D.rotate(0.35);
+   if(e.key.toLowerCase()==="e") Scene3D.rotate(-0.35);
+   if(e.key==="Tab"){ e.preventDefault(); if(!ghostHeld){ ghostHeld=true; Scene3D.setGhost(true); } }
+  }
+ });
+ window.addEventListener("keyup",function(e){ if(e.key==="Tab"){ ghostHeld=false; Scene3D.setGhost(false); } });
+ document.getElementById("rotL").addEventListener("click",function(){ Scene3D.rotate(0.4); });
+ document.getElementById("rotR").addEventListener("click",function(){ Scene3D.rotate(-0.4); });
+ var gb2=document.getElementById("ghostBtn");
+ gb2.addEventListener("pointerdown",function(){ Scene3D.setGhost(true); });
+ gb2.addEventListener("pointerup",function(){ Scene3D.setGhost(false); });
+ gb2.addEventListener("pointerleave",function(){ Scene3D.setGhost(false); });
+ document.getElementById("finishBtn").addEventListener("click",function(){ if(G.phase==="cut") Flow.finishCut(false); });
+ document.getElementById("startBtn").addEventListener("click",function(){ AudioFX.coin(); Flow.startDay(); });
+ var hudBtn=document.getElementById("hudToggle");
+ if(hudBtn) hudBtn.addEventListener("click",function(){ var min=document.body.classList.toggle("hud-min"); hudBtn.textContent=min?"顯示介面":"收起介面"; });
+ var tgtBtn=document.getElementById("targetToggle"), tgtCard=document.getElementById("targetCard");
+ if(tgtBtn&&tgtCard){ if(window.innerWidth<640){ tgtCard.classList.add("collapsed"); tgtBtn.textContent="展開"; } tgtBtn.addEventListener("click",function(){ var c=tgtCard.classList.toggle("collapsed"); tgtBtn.textContent=c?"展開":"收起"; }); }
+ function doResize(){ Scene3D.onResize(window.innerWidth,window.innerHeight); }
+ window.addEventListener("resize",doResize);
+ window.addEventListener("orientationchange",function(){ setTimeout(doResize,80); });
+ guardUI();
+ if(typeof THREE==="undefined"){
+  document.getElementById("bubbleText").textContent="⚠️ 3D 引擎（Three.js）載入失敗，請檢查網絡後重新整理。";
+  return;
+ }
+ Scene3D.init(stage);
+ Scene3D.setCustomer(CUSTOMERS[0]);
+ UI.updateHUD();
+ HairEngine.bind(Scene3D.getRenderer().domElement);
+ FightEngine.bindKeys();
+ Scene3D.animate(function(dt){
+  HairEngine.update(dt);
+  Flow.update(dt);
+  FightEngine.update(dt);
+ });
+})();
+</script>
+</body>
+</html>
