@@ -54,7 +54,8 @@ body.hud-min #bubble,body.hud-min #targetCard,body.hud-min #toolbar,body.hud-min
 .guard.on{background:var(--accent);color:#241505;border-color:var(--accent)}
 .actBtn{border-radius:12px;border:1.5px solid var(--hud-line);background:var(--hud2);color:var(--hud-ink);font-weight:900;padding:6px 11px;font-size:13px;min-height:38px}
 #finishBtn{background:var(--accent2);border-color:var(--accent2);color:#fff}
-#hintBar{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(118px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));max-width:min(860px,calc(100vw - 24px));font-size:11.5px;line-height:1.45;color:#fff;background:rgba(0,0,0,.48);border:1px solid rgba(255,255,255,.14);padding:5px 12px;border-radius:999px;z-index:6;text-align:center;pointer-events:none;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);white-space:normal;line-height:1.5;font-size:13.5px;font-weight:800}
+/* 「下一步」併入工具列面板頂部：係面板第一行，唔再浮空遮擋其他元素 */
+#hintBar{flex:1 1 100%;order:-1;text-align:center;font-size:13.5px;font-weight:800;line-height:1.45;color:var(--hud-ink);background:rgba(255,176,46,.14);border:1px solid var(--hud-line);border-radius:10px;padding:5px 10px;pointer-events:none;white-space:normal}
 #fightPad{position:absolute;right:10px;bottom:calc(12px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));display:none;gap:8px;z-index:6;flex-wrap:wrap;justify-content:flex-end;max-width:58vw;pointer-events:none}
 #fightPad button{pointer-events:auto}
 #fightPad button{width:56px;height:56px;border-radius:50%;border:2px solid rgba(255,255,255,.35);background:rgba(0,0,0,.6);color:#fff;font-weight:900;font-size:15px}
@@ -115,17 +116,21 @@ table.help td:first-child{font-weight:900;white-space:nowrap;width:92px}
 #guideText{font-size:clamp(18px,3.6vw,24px);font-weight:1000;line-height:1.35;margin:3px 0 2px}
 #guideSub{font-size:12.5px;color:#e8d9bd;line-height:1.5}
 #skipGuideBtn{margin-top:8px;min-height:30px;border:1px solid rgba(255,255,255,.45);background:rgba(255,255,255,.08);color:#fff;border-radius:999px;padding:3px 16px;font-size:12px;font-weight:800}
-body.guide-on #bubble{top:216px}
+/* 引導期間：指令只喺引導橫額出現，隱藏內容重複嘅獨立對白氣泡，避免兩者互疊 */
+body.guide-on #bubble{display:none!important}
 body.guide-on #targetCard{top:216px}
-@media (max-width:720px){body.guide-on #bubble{top:248px}body.guide-on #targetCard{top:248px}}
+@media (max-width:720px){body.guide-on #targetCard{top:248px}}
+/* 桌面：hudStack 唔影響原有絕對定位；手機直向先變成直向堆疊容器（見文末 media block） */
+#hudStack{display:contents}
 #fightTip{position:absolute;left:50%;top:23%;transform:translateX(-50%);width:min(560px,92vw);background:rgba(12,8,5,.92);color:#fff;border:2.5px solid #ffe14d;border-radius:16px;padding:14px 18px;font-size:clamp(16px,3.6vw,22px);font-weight:1000;line-height:1.55;text-align:center;z-index:13;display:none;box-shadow:0 12px 34px rgba(0,0,0,.55)}
 #fightTip small{display:block;font-size:12.5px;font-weight:700;opacity:.85;margin-top:5px}
 #focusTarget{font-size:13px;font-weight:900;line-height:1.55;background:var(--hud2);border:1px solid var(--hud-line);border-radius:10px;padding:5px 8px;margin:2px 0 5px}
 #focusTarget b{color:var(--accent)}
-#chainDots{font-size:16px;letter-spacing:4px;line-height:1.2;margin:0 0 5px}
+#chainDots{display:flex;align-items:center;gap:2px;flex-wrap:nowrap;white-space:nowrap;overflow:hidden;font-size:13px;letter-spacing:1px;line-height:1.25;margin:0 0 5px}
+#chainDots>span{flex:0 0 auto}
 #chainDots .done{color:var(--good)}
 #chainDots .todo{color:var(--hud-muted);opacity:.5}
-#chainDots .dlab{font-size:10.5px;letter-spacing:1px;color:var(--hud-muted);font-weight:700}
+#chainDots .dlab{font-size:10px;letter-spacing:0;color:var(--hud-muted);font-weight:700;white-space:nowrap;margin-left:5px}
 #targetRows .row.zoneGlow{background:rgba(255,176,46,.30);border-radius:8px;padding:1px 5px;margin:0 -5px;box-shadow:0 0 0 1.5px var(--accent)}
 .introSteps{display:flex;gap:10px;margin:12px 0 6px}
 .istep{flex:1;background:var(--panel2);border:2px solid var(--line);border-radius:14px;padding:12px 10px;text-align:center}
@@ -143,6 +148,41 @@ details.receiptDetails summary{cursor:pointer;font-weight:900;font-size:14px;pad
 @media (prefers-reduced-motion: reduce){.tool.glowGuide,.tool.glowNext,#finishBtn.glowGuide{animation:none}}
 @media (prefers-reduced-motion: reduce){.dmgFloat{animation-duration:.01s}.fxFloat{animation-duration:.01s}#fightBanner.pop{animation-duration:.01s}}
 @media (max-height:500px){#hintBar{display:none}#bubble{max-width:44vw}}
+
+/* ===== 手機直向版面修正：頂欄→引導橫額→（對白）→目標卡 由上至下堆疊，互不重疊；下一步＋工具列在底部 ===== */
+@media (max-width:720px){
+ #topbar{flex-wrap:nowrap;gap:4px;padding:5px 7px}
+ .brand{font-size:12px;white-space:nowrap}
+ .chip{font-size:10.5px;padding:3px 2px}
+ #hudToggle{min-height:26px;padding:2px 8px;font-size:11px;white-space:nowrap}
+ #hudStack{position:absolute;top:calc(54px + env(safe-area-inset-top,0px));left:calc(8px + env(safe-area-inset-left,0px));right:calc(8px + env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:6px;z-index:11;pointer-events:none}
+ #hudStack>*{pointer-events:auto}
+ #guideBanner{position:relative;left:auto;top:auto;transform:none;width:100%;order:1;padding:7px 10px 8px;border-width:2px;border-radius:14px}
+ #guideBanner .gstep{font-size:10px}
+ #guideText{font-size:17px;margin:2px 0 1px}
+ #guideSub{font-size:11.5px;line-height:1.45}
+ #skipGuideBtn{margin-top:5px;min-height:26px;padding:2px 12px;font-size:11px}
+ #bubble{position:relative;left:auto;top:auto;width:100%;max-width:none;order:2;font-size:12.5px;padding:7px 9px}
+ body.guide-on #bubble{display:none!important}
+ #targetCard,#targetCard.collapsed{position:relative;right:auto;top:auto;width:100%;max-width:none;order:3;font-size:11.5px;padding:6px 9px 7px}
+ body.guide-on #targetCard{top:auto}
+ #targetCard h3{font-size:12.5px;margin:0 0 3px}
+ #targetToggle{min-height:24px;font-size:10.5px;padding:0 8px}
+ #focusTarget{font-size:12px;padding:4px 7px;margin:2px 0 4px;line-height:1.45}
+ #chainDots{font-size:12px;letter-spacing:0;margin:0 0 4px}
+ #chainDots .dlab{font-size:10px;margin-left:4px}
+ #targetCard .meter{height:8px;margin:3px 0 2px}
+ #toast{top:calc(264px + env(safe-area-inset-top,0px))}
+ #hintBar{font-size:12.5px;padding:4px 8px}
+}
+@media (max-width:380px){
+ #hudStack{gap:5px;top:calc(50px + env(safe-area-inset-top,0px))}
+ #guideBanner{padding:6px 8px 7px}
+ #guideText{font-size:16px}
+ #guideSub{font-size:11px}
+ #focusTarget{font-size:11.5px}
+ #targetCard{padding:5px 8px 6px}
+}
 </style>
 </head>
 <body>
@@ -158,6 +198,7 @@ details.receiptDetails summary{cursor:pointer;font-weight:900;font-size:14px;pad
     <div class="chip minor" id="phaseLab">等待開門…</div>
     <button id="hudToggle" type="button" aria-label="收起或顯示介面">收起介面</button>
     </div>
+    <div id="hudStack">
     <div id="bubble"><div class="who" id="bubbleWho">老闆娘</div><div id="bubbleText">歡迎來到百元快剪！剪得好便能收錢，剪得不好……客人會與你開打的。</div></div>
     <div id="targetCard">
       <h3><span>🎯 目標</span><button id="targetToggle" type="button">詳情</button></h3>
@@ -175,6 +216,7 @@ details.receiptDetails summary{cursor:pointer;font-weight:900;font-size:14px;pad
       </div>
     </div>
     <div id="guideBanner"><div class="gstep" id="guideStepLab">新手引導</div><div id="guideText"></div><div id="guideSub"></div><button id="skipGuideBtn" type="button">跳過引導 ✕</button></div>
+    </div><!-- /hudStack -->
     <div id="fightTip">🥊 用左邊搖桿走位，右邊按鈕攻擊，把客人打到投降！<small>電腦：WASD 移動 · J 剪 · K 旋 · U 挑 · L 擋 · 空白鍵噴霧必殺</small></div>
     <div id="fightHud">
       <div class="hpRow"><span>💈 你</span><div class="hpBar"><i id="hpMe" style="width:100%"></i></div><span id="hpMeNum">100</span></div>
@@ -217,6 +259,7 @@ details.receiptDetails summary{cursor:pointer;font-weight:900;font-size:14px;pad
     <div class="overlay" id="receiptOverlay"><div class="card" id="receiptCard"></div></div>
     <div class="overlay" id="endOverlay"><div class="card" id="endCard"></div></div>
   <div id="toolbar">
+    <div id="hintBar">下一步：先拿梳子梳順頭髮</div>
     <button class="tool" data-tool="comb">🪮 梳<small>1 · 梳順防滑手</small></button>
     <button class="tool" data-tool="spray">💦 噴水<small>2 · 濕髮更準確</small></button>
     <button class="tool on" data-tool="scissors">✂️ 剪刀<small>3 · 精細逐少修剪</small></button>
@@ -230,7 +273,6 @@ details.receiptDetails summary{cursor:pointer;font-weight:900;font-size:14px;pad
     <button class="actBtn" id="ghostBtn">👻 鬼影</button>
     <button class="actBtn" id="finishBtn">✅ 完成驗收</button>
   </div>
-  <div id="hintBar">下一步：先拿梳子梳順頭髮</div>
   </div>
 </div>
 <script>
