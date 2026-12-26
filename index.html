@@ -619,9 +619,21 @@ var Scene3D=(function(){
   S(0.55,0.7,0.55,0xff7a2e,-2,0.35,20.4); S(0.55,0.7,0.55,0xff7a2e,2,0.35,20.4);
  }
  function updateCamera(){
-  if(G.phase==="fight"){ camera.position.set(0,5.2,8.6); camera.lookAt(0,0.8,0); return; }
+  if(G.phase==="fight"){ if(camera.fov!==50){ camera.fov=50; camera.updateProjectionMatrix(); } camera.position.set(0,5.2,8.6); camera.lookAt(0,0.8,0); return; }
+  /* 直向（手機）取景：面板堆疊佔據畫面上方、工具列佔底部，頭部必須完整落入中間空白帶。
+     距離不能拉遠：理髮鏡頭半徑 4.4 已貼近舖門（門框 z=4.6），再遠部機退到門外、門楣會遮鏡。
+     做法：距離不變（留在舖內），直向時改闊垂直 FOV（50→68）令個頭佔畫面比例縮小，
+     兼視點上移（lookAt y 1.9→2.85）令頭中心投影落在畫面高約 60% 處：
+     髮髻頂約 51%、髮頂約 54%、下巴約 66%，整頭連髮型都在目標卡與工具列之間，無遮擋。
+     橫向／桌面（aspect ≥ 0.85）沿用原本 FOV、距離與視點，構圖不變。 */
+  var asp=(camera&&camera.aspect)||1;
+  var portrait=asp<0.85;
+  var fov=portrait? 68 : 50;
+  if(camera.fov!==fov){ camera.fov=fov; camera.updateProjectionMatrix(); }
+  var camH=portrait? 2.45 : orbitH;
+  var lookY=portrait? 2.85 : 1.9;
   var tx=Math.sin(orbitAngle)*orbitDist, tz=Math.cos(orbitAngle)*orbitDist;
-  camera.position.set(tx,orbitH,tz); camera.lookAt(0,1.9,0);
+  camera.position.set(tx,camH,tz); camera.lookAt(0,lookY,0);
  }
  function rotate(d){ orbitAngle+=d; updateCamera(); }
  function triggerShake(){ shakeT=0.55; }
@@ -642,7 +654,7 @@ var Scene3D=(function(){
   }
   loop();
  }
- function onResize(w,h){ if(!renderer) return; renderer.setSize(w,h); camera.aspect=w/Math.max(1,h); camera.updateProjectionMatrix(); }
+ function onResize(w,h){ if(!renderer) return; renderer.setSize(w,h); camera.aspect=w/Math.max(1,h); camera.updateProjectionMatrix(); updateCamera(); }
  return {
   init:init, animate:animate, onResize:onResize, rotate:rotate, updateCamera:updateCamera,
   setCustomer:setCustomer, buildHair:buildHair, spawnLoose:spawnLoose, clearLoose:clearLoose, removeSomeLoose:removeSomeLoose, triggerShake:triggerShake,
