@@ -183,6 +183,21 @@ details.receiptDetails summary{cursor:pointer;font-weight:900;font-size:14px;pad
  #focusTarget{font-size:11.5px}
  #targetCard{padding:5px 8px 6px}
 }
+/* ===== 防穿洞閘警告＋穿洞大字橫額＋紅光閃爍 ===== */
+#strokeWarn{position:absolute;left:50%;top:34%;transform:translate(-50%,-50%);z-index:17;display:none;background:#c1271a;color:#fff;border:3px solid #ffe14d;border-radius:16px;padding:12px 20px;font-size:clamp(17px,4.4vw,24px);font-weight:1000;line-height:1.4;text-align:center;box-shadow:0 14px 36px rgba(0,0,0,.55);pointer-events:none;max-width:92vw}
+#strokeWarn.show{display:block;animation:strokeWarnPulse .55s ease-in-out infinite alternate}
+#strokeWarn small{display:block;font-size:13px;font-weight:800;opacity:.92;margin-top:3px}
+@keyframes strokeWarnPulse{from{transform:translate(-50%,-50%) scale(1)}to{transform:translate(-50%,-50%) scale(1.045)}}
+#disasterBanner{position:absolute;left:50%;top:36%;transform:translate(-50%,-50%);z-index:18;display:none;width:min(620px,94vw);background:rgba(60,6,2,.95);color:#fff;border:4px solid #ff3b26;border-radius:18px;padding:16px 20px 14px;text-align:center;box-shadow:0 18px 44px rgba(0,0,0,.6);pointer-events:none}
+#disasterBanner.show{display:block;animation:disasterIn .28s ease-out}
+#disasterTitle{font-size:clamp(26px,6.4vw,42px);font-weight:1000;line-height:1.2;color:#ffe14d;text-shadow:0 3px 0 #7a0d00}
+#disasterSub{font-size:clamp(14px,3.4vw,18px);font-weight:900;line-height:1.5;margin-top:5px}
+#disasterQuote{font-size:clamp(13.5px,3.2vw,17px);font-weight:800;line-height:1.55;margin-top:7px;background:rgba(255,255,255,.12);border-radius:10px;padding:7px 10px}
+@keyframes disasterIn{0%{opacity:0;transform:translate(-50%,-50%) scale(.72)}100%{opacity:1;transform:translate(-50%,-50%) scale(1)}}
+#holeFlash{position:absolute;inset:0;pointer-events:none;z-index:8;opacity:0;background:radial-gradient(circle,rgba(255,30,10,.14) 42%,rgba(255,30,10,.5))}
+#holeFlash.show{animation:holeFlashAnim .32s ease-in-out infinite alternate}
+@keyframes holeFlashAnim{from{opacity:.25}to{opacity:.95}}
+@media (prefers-reduced-motion: reduce){#strokeWarn.show{animation:none}#holeFlash.show{animation:none;opacity:.55}#disasterBanner.show{animation:none}}
 </style>
 </head>
 <body>
@@ -227,6 +242,9 @@ details.receiptDetails summary{cursor:pointer;font-weight:900;font-size:14px;pad
     </div>
     <div id="tooltip"></div>
     <div id="hitFlash"></div><div id="comboLab">0<small>連擊 COMBO</small></div><div id="fightBanner"></div>
+    <div id="holeFlash"></div>
+    <div id="strokeWarn">⚠️ 再剪就穿洞了！先放手<small id="strokeWarnSub">放開手，再重新按下去剪，才可以繼續剪低這一區</small></div>
+    <div id="disasterBanner"><div id="disasterTitle">⚠️ 剪出大洞了！</div><div id="disasterSub"></div><div id="disasterQuote"></div></div>
     <div id="toast"></div>
     <div id="movePad" aria-label="虛擬搖桿"><div id="joyBase"><div id="joyKnob"></div></div><div id="joyLabel">虛擬搖桿 · 移動</div></div>
     <div id="fightPad"><button data-act="light">剪</button><button data-act="heavy">旋</button><button data-act="upper">挑</button><button data-act="block">擋</button><button data-act="dash">閃</button><button data-act="spray">噴</button></div>
@@ -314,7 +332,7 @@ var AudioFX=(function(){
  };
 })();
 /* ================= M3 · STATE ================= */
-var G={ phase:"intro", custIdx:0, money:0, rep:100, tool:"scissors", guard:1.2, wet:false, wetTimer:0, cleaned:false, loose:0, combedCount:0, mood:100, timeLeft:150, catastrophic:false, catReason:"", score:null, results:[], dried:false, sprayUsed:false, cutDone:false, edgedZones:{}, chainOrder:[], guideActive:false, guideStep:0, guideDone:false, guideSkipped:false };
+var G={ phase:"intro", custIdx:0, money:0, rep:100, tool:"scissors", guard:1.2, wet:false, wetTimer:0, cleaned:false, loose:0, combedCount:0, mood:100, timeLeft:150, catastrophic:false, catReason:"", catZone:"", catShortDelay:false, score:null, results:[], dried:false, sprayUsed:false, cutDone:false, edgedZones:{}, chainOrder:[], guideActive:false, guideStep:0, guideDone:false, guideSkipped:false };
 function currentCust(){ return CUSTOMERS[G.custIdx]; }
 /* 工具鏈：記錄每個步驟首次完成的先後次序，計分時按標準次序（梳→噴水→剪→修邊→定型→吸碎髮）核對 */
 function chainStep(s){ if(G.chainOrder.indexOf(s)===-1) G.chainOrder.push(s); }
@@ -713,6 +731,29 @@ var Scene3D=(function(){
 var HairEngine=(function(){
  var raycaster=null, pointerDown=false, orbiting=false, lastX=0, lastY=0, hoverBlock=null;
  var slipCooldown=0;
+ /* 防穿洞閘（同一筆）：每筆落筆時記低各區起筆長度；起筆時仍高過危險線（0.5cm）、
+    而該區目標 ≥1.2cm 的話，這一筆最多只准剪到 0.5cm，到線即落閘＋出警告，該筆餘下時間
+    不得再剪低該區。放手重按（新一筆起筆已 ≤0.55cm）視為蓄意動作，唔再落閘——
+    蓄意剃光頭仍然可以，但必須分兩筆明確進行，不會一筆拖曳無意中穿洞。 */
+ var DANGER_CM=0.5;
+ var strokeGated={}, strokeStartCur={};
+ function gateProposed(b,proposed){
+  if(!b || b.target<1.2) return proposed;
+  if(strokeGated[b.zone]) return null;
+  if(!(b.zone in strokeStartCur)) strokeStartCur[b.zone]=b.cur;
+  if(strokeStartCur[b.zone]<=DANGER_CM+0.05) return proposed;
+  if(proposed<DANGER_CM){
+   strokeGated[b.zone]=true;
+   if(typeof UI!=="undefined"&&UI.showStrokeWarn) UI.showStrokeWarn(ZONE_NAME[b.zone]);
+   return DANGER_CM;
+  }
+  return proposed;
+ }
+ function gateBlocked(b){
+  if(typeof UI!=="undefined"&&UI.showStrokeWarn) UI.showStrokeWarn(ZONE_NAME[b.zone]);
+  fx("gate","⛔ "+ZONE_NAME[b.zone]+"已到危險線，先放手！","bad",700);
+  return true;
+ }
  function ensureRay(){ if(!raycaster && typeof THREE!=="undefined") raycaster=new THREE.Raycaster(); }
  function pickBlock(ev,el,loose){
   ensureRay(); if(!raycaster) return null;
@@ -746,8 +787,10 @@ var HairEngine=(function(){
   if(G.mood<=0 && G.phase==="cut"){ G.catastrophic=true; G.catReason="客人心情爆發，當場掀桌！"; Flow.finishCut(true); }
  }
  function checkCatastrophic(b){
-  if(b.cur<=0.15){ G.catastrophic=true; G.catReason="剃出一個洞！整個頭穿了一個天窗！"; AudioFX.alarm(); Flow.finishCut(true); return true; }
-  if(b.zone==="fringe" && b.cur<0.3){ G.catastrophic=true; G.catReason="瀏海剪至只剩 "+b.cur.toFixed(1)+"cm，沒有了！"; AudioFX.alarm(); Flow.finishCut(true); return true; }
+  /* 穿洞／致命失手：唔再無聲無息直接開打——交俾 Flow 嘅警告序列：
+     大字橫額＋該區紅光閃爍＋客人即時反應對白，停頓約一秒先開打 */
+  if(b.cur<=0.15){ G.catReason="剃出一個洞！"+ZONE_NAME[b.zone]+"整個穿了一個天窗！"; if(Flow.triggerCatastrophe) Flow.triggerCatastrophe(G.catReason,b.zone); else { G.catastrophic=true; AudioFX.alarm(); Flow.finishCut(true); } return true; }
+  if(b.zone==="fringe" && b.cur<0.3){ G.catReason="瀏海剪至只剩 "+b.cur.toFixed(1)+"cm，沒有了！"; if(Flow.triggerCatastrophe) Flow.triggerCatastrophe(G.catReason,b.zone); else { G.catastrophic=true; AudioFX.alarm(); Flow.finishCut(true); } return true; }
   return false;
  }
  /* 浮動回饋節流：同一類訊息在時限內只顯示一次，拖剪時不洗版，但每一下的效果都即時可見 */
@@ -772,7 +815,9 @@ var HairEngine=(function(){
    else if(!b.combed && Math.random()<0.45){ cut+=0.35; slipKind="uncombed"; }
    else if(!G.wet && Math.random()<0.18){ cut+=0.2; slipKind="dry"; }
    if(slipCooldown>0){ cut+=0.3; if(!slipKind) slipKind="shake"; }
-   b.cur=Math.max(0,+(b.cur-cut).toFixed(2));
+   var propS=gateProposed(b,Math.max(0,+(b.cur-cut).toFixed(2)));
+   if(propS===null){ gateBlocked(b); return; }
+   b.cur=propS;
    G.cutDone=true; chainStep("cut");
    Scene3D.refreshHair();
    Scene3D.spawnLoose(wp.x,wp.y+0.25,wp.z,cust.hairColor);
@@ -788,8 +833,12 @@ var HairEngine=(function(){
    /* 電剪：快速大面積推短至檔位長度；未梳順有機會推歪低於檔位 */
    if(b.cur>G.guard){
     var slipped=false;
-    if(!b.combed && Math.random()<0.3){ b.cur=Math.max(0,+(G.guard-0.3).toFixed(2)); slipped=true; }
-    else b.cur=G.guard;
+    var propC;
+    if(!b.combed && Math.random()<0.3){ propC=Math.max(0,+(G.guard-0.3).toFixed(2)); slipped=true; }
+    else propC=G.guard;
+    propC=gateProposed(b,propC);
+    if(propC===null){ gateBlocked(b); return; }
+    b.cur=propC;
     G.cutDone=true; chainStep("cut");
     Scene3D.refreshHair();
     Scene3D.spawnLoose(wp.x,wp.y+0.25,wp.z,cust.hairColor);
@@ -807,7 +856,9 @@ var HairEngine=(function(){
     var edgeZone=(b.zone==="left"||b.zone==="right"||b.zone==="back");
     var gap=b.cur-b.target;
     if(edgeZone && gap>0 && gap<=1.2){
-     b.cur=Math.max(b.target,+(b.cur-0.3).toFixed(2));
+     var propR1=gateProposed(b,Math.max(b.target,+(b.cur-0.3).toFixed(2)));
+     if(propR1===null){ gateBlocked(b); return; }
+     b.cur=propR1;
      Scene3D.refreshHair();
      Scene3D.spawnLoose(wp.x,wp.y+0.2,wp.z,cust.hairColor);
      AudioFX.snip();
@@ -815,21 +866,27 @@ var HairEngine=(function(){
      else fx("edge2","🪒 修邊 −0.3cm","good",700);
      UI.updateHUD();
     } else if(edgeZone && gap>1.2){
-     b.cur=Math.max(0,+(b.cur-0.6).toFixed(2)); Scene3D.refreshHair();
+     var propR2=gateProposed(b,Math.max(0,+(b.cur-0.6).toFixed(2)));
+     if(propR2===null){ gateBlocked(b); return; }
+     b.cur=propR2; Scene3D.refreshHair();
      Scene3D.spawnLoose(wp.x,wp.y+0.2,wp.z,cust.hairColor);
      AudioFX.snip();
      fx("razorFar","還太長：先用剪刀／電剪剪短，再用剃刀修邊","warn",1300);
      UI.updateHUD();
      checkCatastrophic(b);
     } else if(edgeZone){
-     b.cur=Math.max(0,+(b.cur-0.3).toFixed(2)); Scene3D.refreshHair();
+     var propR3=gateProposed(b,Math.max(0,+(b.cur-0.3).toFixed(2)));
+     if(propR3===null){ gateBlocked(b); return; }
+     b.cur=propR3; Scene3D.refreshHair();
      AudioFX.snip();
      fx("razorOver","⚠️ 邊界已到目標，再剃會過頭！","bad",800);
      UI.updateHUD();
      moodHit(6,"邊界已經夠短了，不要再剃了！");
      checkCatastrophic(b);
     } else {
-     b.cur=Math.max(0,+(b.cur-0.8).toFixed(2)); Scene3D.refreshHair();
+     var propR4=gateProposed(b,Math.max(0,+(b.cur-0.8).toFixed(2)));
+     if(propR4===null){ gateBlocked(b); return; }
+     b.cur=propR4; Scene3D.refreshHair();
      Scene3D.spawnLoose(wp.x,wp.y+0.2,wp.z,cust.hairColor);
      AudioFX.snip();
      fx("razorBad","⚠️ 剃刀用錯位置（只宜修邊界），心情大跌！","bad",700);
@@ -887,6 +944,9 @@ var HairEngine=(function(){
   el.addEventListener("pointerdown",function(ev){
    if(G.phase!=="cut") return;
    el.setPointerCapture(ev.pointerId);
+   /* 新一筆：防穿洞閘重置——記低各區起筆長度，放手重按先可以再剪低已到危險線的區域 */
+   strokeGated={}; strokeStartCur={};
+   if(typeof UI!=="undefined"&&UI.hideStrokeWarn) UI.hideStrokeWarn();
    var b=pickBlock(ev,el);
    pointerDown=true; orbiting=!b; lastX=ev.clientX; lastY=ev.clientY; lastPX=ev.clientX; lastPY=ev.clientY;
    if(b) applyTool(b,performance.now());
@@ -931,7 +991,7 @@ var HairEngine=(function(){
     tt.style.left=tx+"px"; tt.style.top=ty+"px";
    } else tt.style.display="none";
   });
-  function up(){ pointerDown=false; orbiting=false; }
+  function up(){ pointerDown=false; orbiting=false; strokeGated={}; strokeStartCur={}; if(typeof UI!=="undefined"&&UI.hideStrokeWarn) UI.hideStrokeWarn(); }
   el.addEventListener("pointerup",up); el.addEventListener("pointercancel",up);
  }
  function update(dt){
@@ -1008,6 +1068,8 @@ var FightEngine=(function(){
  var pHP=100, fHP=100, spray=0, blockT=0, blockStart=0, dashCD=0, atkCD=0, foeAtkCD=1.2, cryT=0, cryCD=5, slipper=null, slipperState="ready";
  var keys={}, projectiles=[], npcProjectiles=[], joyX=0, joyZ=0, joyMag=0, joyPointerId=null, shameBuff=1, over=false, resultCb=null;
  var barberHome=null, fightT=0, hitStop=0, camShake=0, camZoomT=0, camZoomTarget=null;
+ /* 穩定鏡頭：平滑阻尼跟隨的目前位置／視點（每幀 lerp 追蹤目標，永不瞬移跳切） */
+ var camSmoothPos=null, camSmoothLook=null;
  var combo=0, comboTimer=0, comboStep=0, comboWindow=0;
  var pState="idle", pStateT=0, pAtkType="", pVel={x:0,z:0}, pVY=0, pSpin=0, pInvuln=0;
  var fState="idle", fStateT=0, fAtkType="", fVel={x:0,z:0}, fVY=0, fSpin=0, fCharge=0;
@@ -1084,7 +1146,7 @@ var FightEngine=(function(){
   if(hitAny){ UI.toast(streetHit?"街上傢俬遭殃：垃圾桶與紙箱相繼飛起！":"店內傢俬遭殃：椅子、雜誌與盆栽相繼飛起！"); camShake=Math.max(camShake,0.25); }
   return hitAny;
  }
- function zoomOn(fig,dur){ camZoomTarget=fig; camZoomT=dur||0.85; }
+ function zoomOn(fig,dur){ /* 特寫跳變已取消：重擊／擊倒／光頭等時刻一律保持穩定全景鏡頭，唔再突然撲近，確保全程睇得清邊個打邊個 */ camZoomTarget=null; camZoomT=0; }
  function setFoeState(s,t){ fState=s; fStateT=t; }
  function setPState(s,t){ pState=s; pStateT=t; }
  /* ---------- 甩髮 ---------- */
@@ -1292,7 +1354,7 @@ var FightEngine=(function(){
   shameBuff=1+(100-score)/500; /* 恥辱加成封頂 ×1.2，輕鬆搞笑為主 */
   active=true; over=false; resultCb=cb;
   pHP=100; fHP=foeCfg.hp; spray=20; blockT=0; dashCD=0; atkCD=0; foeAtkCD=2.2; cryT=0; cryCD=4; projectiles=[]; npcProjectiles=[]; slipper=null; slipperState="ready";
-  fightT=0; hitStop=0; camShake=0; camZoomT=0; combo=0; comboTimer=0; comboStep=0; comboWindow=0; particles=[]; hairDebris=[]; pState="idle"; fState="idle"; pStateT=0; fStateT=0; pVY=0; fVY=0; pSpin=0; fSpin=0; pInvuln=0;
+  fightT=0; hitStop=0; camShake=0; camZoomT=0; camZoomTarget=null; camSmoothPos=null; camSmoothLook=null; combo=0; comboTimer=0; comboStep=0; comboWindow=0; particles=[]; hairDebris=[]; pState="idle"; fState="idle"; pStateT=0; fStateT=0; pVY=0; fVY=0; pSpin=0; fSpin=0; pInvuln=0;
   escapeTriggered=false; escaping=false; escapeTimer=0; foePassedDoor=false; escapePending=false; baldDone=false; npcHitCount=0;
   player=Scene3D.getBarberGroup(); barberHome=player.position.clone();
   player.position.set(-2.4,0,0.6); player.rotation.set(0,Math.PI/2,0); Scene3D.resetPose(player);
@@ -1605,27 +1667,36 @@ var FightEngine=(function(){
   });
  }
  function updateCameraFight(dt){
-  var cam=Scene3D.getCamera(); if(!cam) return;
-  camShake=Math.max(0,camShake-dt*1.6);
-  var shx=(Math.random()-0.5)*camShake*0.35, shy=(Math.random()-0.5)*camShake*0.25;
-  if(camZoomT>0 && camZoomTarget){
-   camZoomT-=dt;
-   var f=camZoomTarget; var fx=f.position.x, fz=f.position.z; var ang=f.rotation.y||0;
-   var cx=fx+Math.sin(ang)*1.35, cz=fz+Math.cos(ang)*1.35;
-   cam.position.set(cx+shx,1.72+shy,cz); cam.lookAt(fx,f.position.y+1.62,fz);
-   if(camZoomT<=0) camZoomTarget=null;
-   return;
-  }
+  /* 穩定鏡頭（重寫）：平滑阻尼跟隨——目標位置／視點每幀以指數 lerp 追蹤，永不瞬移、永不跳切；
+     鏡頭望住兩人中點，並按兩人距離自動拉遠／升高，任何時候玩家與客人兩人同時入鏡並留足安全邊距；
+     受擊震屏只保留極輕微、低頻、正弦平滑的偏移（最大約 0.012 世界單位），唔再用每幀隨機抖動。 */
+  var cam=Scene3D.getCamera(); if(!cam||!player||!foe) return;
+  var asp0=cam.aspect||1;
+  var wantFov= asp0<0.85 ? 66 : 50; /* 直向橫向視野窄：闊角補償，保雙人入鏡（同剪髮鏡頭直向處理一致） */
+  if(cam.fov!==wantFov){ cam.fov=wantFov; cam.updateProjectionMatrix(); }
+  var ddt=Math.min(0.05,Math.max(0.001,dt||0.016));
+  camShake=Math.max(0,camShake-ddt*2.4);
+  var effShake=Math.min(camShake,0.12);
+  var shx=Math.sin(fightT*26)*effShake*0.10, shy=Math.cos(fightT*21)*effShake*0.07;
   var midx=(player.position.x+foe.position.x)/2, midz=(player.position.z+foe.position.z)/2;
-  if(escaping){
-   /* 追逐鏡頭：跟隨兩人中點向街上移動，保持兩人入鏡 */
-   var distZ=Math.abs(player.position.z-foe.position.z);
-   cam.position.set(midx*0.55+shx, 5.4+Math.min(2,distZ*0.12)+shy, midz+8.8);
-   cam.lookAt(midx*0.7,0.8,midz+0.6);
-  } else {
-   cam.position.set(midx*0.25+shx,5.2+shy,8.6+Math.abs(midx)*0.15);
-   cam.lookAt(midx*0.5,0.8,midz*0.5);
-  }
+  var sep=Math.sqrt(Math.pow(player.position.x-foe.position.x,2)+Math.pow(player.position.z-foe.position.z,2));
+  var asp=cam.aspect||1;
+  var portraitBoost= asp<0.85 ? clamp((1/Math.max(0.45,asp)-1)*4.2,0,6.5) : 0; /* 直向自動拉遠＋升高，保雙人入鏡兼留安全邊距 */
+  var extraDist=clamp((sep-3.2)*0.45,0,3.4)+portraitBoost;
+  var desX=midx*0.85+shx;
+  var desY=5.5+clamp(sep*0.16,0,1.5)+portraitBoost*0.5+shy;
+  var desZ=midz+9.2+extraDist;
+  var lookX=midx, lookY=0.9, lookZ=midz+0.3;
+  if(!camSmoothPos){ camSmoothPos={x:desX,y:desY,z:desZ}; camSmoothLook={x:lookX,y:lookY,z:lookZ}; }
+  var kp=1-Math.exp(-ddt*3.8), kl=1-Math.exp(-ddt*4.6);
+  camSmoothPos.x+=(desX-camSmoothPos.x)*kp;
+  camSmoothPos.y+=(desY-camSmoothPos.y)*kp;
+  camSmoothPos.z+=(desZ-camSmoothPos.z)*kp;
+  camSmoothLook.x+=(lookX-camSmoothLook.x)*kl;
+  camSmoothLook.y+=(lookY-camSmoothLook.y)*kl;
+  camSmoothLook.z+=(lookZ-camSmoothLook.z)*kl;
+  cam.position.set(camSmoothPos.x,camSmoothPos.y,camSmoothPos.z);
+  cam.lookAt(camSmoothLook.x,camSmoothLook.y,camSmoothLook.z);
  }
  function bindKeys(){
   window.addEventListener("keydown",function(e){
@@ -1836,6 +1907,23 @@ var UI=(function(){
   if(combedRatio<0.6 && !G.cutDone) warns.push("尚未梳順便剪會滑手");
   if(warns.length) ci.innerHTML+="<div id='chainWarn'>⚠️ "+warns.join(" · ")+"</div>";
  }
+ /* ===== 防穿洞閘警告＋穿洞警告序列 UI ===== */
+ function showStrokeWarn(zoneName){
+  var w=$("strokeWarn"); if(!w) return;
+  var sub=$("strokeWarnSub"); if(sub) sub.textContent=zoneName+"已到危險線 0.5cm——放開手，再重新按下去剪，才可以繼續剪低這一區";
+  w.classList.add("show");
+ }
+ function hideStrokeWarn(){ var w=$("strokeWarn"); if(w) w.classList.remove("show"); }
+ function showDisaster(reason,quoteText){
+  var b=$("disasterBanner"); if(b){ $("disasterSub").textContent=reason||""; $("disasterQuote").textContent=quoteText||""; b.classList.add("show"); }
+  var hf=$("holeFlash"); if(hf) hf.classList.add("show");
+  document.body.classList.remove("guide-on"); /* 保證客人對白氣泡在警告期間可見，唔被引導模式隱藏 */
+  var bub=$("bubble"); if(bub) bub.style.display="";
+ }
+ function hideDisaster(){
+  var b=$("disasterBanner"); if(b) b.classList.remove("show");
+  var hf=$("holeFlash"); if(hf) hf.classList.remove("show");
+ }
  function stars(n){ var s=""; for(var i=0;i<5;i++) s+= i<n?"★":"☆"; return s; }
  /* 驗收單工具鏈欄：逐步顯示完成／欠缺、次序是否正確、加成與封頂說明 */
  function chainHtml(score){
@@ -1902,7 +1990,7 @@ var UI=(function(){
   $("endOverlay").classList.add("show");
   $("againBtn").addEventListener("click",function(){ location.reload(); });
  }
- return { toast:toast, say:say, updateHUD:updateHUD, showReceipt:showReceipt, showEnd:showEnd, floatFx:floatFx, clearGuideFx:clearGuideFx };
+ return { toast:toast, say:say, updateHUD:updateHUD, showReceipt:showReceipt, showEnd:showEnd, floatFx:floatFx, clearGuideFx:clearGuideFx, showStrokeWarn:showStrokeWarn, hideStrokeWarn:hideStrokeWarn, showDisaster:showDisaster, hideDisaster:hideDisaster };
 })();
 /* ================= M9 · FLOW 流程控制 ================= */
 var Flow=(function(){
@@ -1914,13 +2002,47 @@ var Flow=(function(){
  }
  function loadCustomer(){
   var cust=currentCust();
-  G.phase="cut"; G.mood=100; G.timeLeft=150; G.wet=false; G.wetTimer=0; G.cleaned=false; G.loose=0; G.combedCount=0; G.dried=false; G.sprayUsed=false; G.cutDone=false; G.edgedZones={}; G.chainOrder=[]; G.catastrophic=false; G.catReason=""; G.score=null;
+  G.phase="cut"; G.mood=100; G.timeLeft=150; G.wet=false; G.wetTimer=0; G.cleaned=false; G.loose=0; G.combedCount=0; G.dried=false; G.sprayUsed=false; G.cutDone=false; G.edgedZones={}; G.chainOrder=[]; G.catastrophic=false; G.catReason=""; G.catZone=""; G.catShortDelay=false; G.score=null;
+  if(UI.hideDisaster) UI.hideDisaster(); if(UI.hideStrokeWarn) UI.hideStrokeWarn();
   Scene3D.setCustomer(cust); Scene3D.clearLoose(); Scene3D.updateCamera();
   document.getElementById("phaseLab").textContent="✂️ 剪髮中";
   UI.say(cust.name,"「"+cust.ask+"」— 想要「"+cust.styleName+"」");
   UI.toast("👤 第 "+(G.custIdx+1)+" 位："+cust.name+"（難度 "+cust.diff+"/5）想要「"+cust.styleName+"」");
   if(G.custIdx===0 && !G.guideDone && !G.guideSkipped){ G.guideActive=true; G.guideStep=0; } else { G.guideActive=false; }
   UI.updateHUD();
+ }
+ /* 穿洞／致命失手警告序列：發生一刻無可能看漏——
+    大字警告橫額＋該區髮束紅光閃爍＋全屏紅光＋客人即時反應對白，
+    停頓約一秒（1.35 秒）等玩家睇清發生咩事，然後先進入開打。 */
+ var alarmActive=false;
+ function triggerCatastrophe(reason,zoneId){
+  if(alarmActive||G.phase!=="cut") return;
+  alarmActive=true; G.catastrophic=true; G.catReason=reason; G.catZone=zoneId||""; G.phase="alarm";
+  var cust=currentCust();
+  document.getElementById("phaseLab").textContent="⚠️ 出事了！";
+  UI.say(cust.name,"「"+cust.lines.bad+"」");
+  UI.showDisaster(reason, cust.name+"：「"+cust.lines.bad+"」—— 客人即刻翻臉，準備開打！");
+  AudioFX.alarm(); setTimeout(function(){ AudioFX.alarm(); },260);
+  /* 該區紅光閃爍：該區全部可見髮束在原材質與紅色發光材質之間快速交替 */
+  var blocks=Scene3D.getHairBlocks().filter(function(b){ return b.zone===zoneId && b.mesh.visible && !b.knocked; });
+  var origMats=blocks.map(function(b){ return b.mesh.material; });
+  var redMat=(typeof THREE!=="undefined")? new THREE.MeshBasicMaterial({color:0xff2214}) : null;
+  var flashCount=0, flashIv=null;
+  if(redMat&&blocks.length){
+   flashIv=setInterval(function(){
+    flashCount++;
+    var on=(flashCount%2===1);
+    blocks.forEach(function(b,i){ b.mesh.material= on? redMat : origMats[i]; });
+    if(flashCount>=8){ clearInterval(flashIv); blocks.forEach(function(b,i){ b.mesh.material=origMats[i]; }); }
+   },165);
+  }
+  setTimeout(function(){
+   if(flashIv) clearInterval(flashIv);
+   blocks.forEach(function(b,i){ b.mesh.material=origMats[i]; });
+   UI.hideDisaster();
+   alarmActive=false; G.phase="cut"; G.catShortDelay=true; /* 警告已停頓足夠，唔再疊加原本 900ms 延遲 */
+   finishCut(true);
+  },1350);
  }
  function finishCut(forced){
   if(G.phase!=="cut") return;
@@ -1932,7 +2054,8 @@ var Flow=(function(){
    if(G.catReason) UI.toast("💥 "+G.catReason);
    else if(score.total<50) UI.toast("💥 總分只有 "+score.total+" 分，客人掀桌開打！");
    AudioFX.alarm();
-   setTimeout(function(){ FightEngine.start(function(res){ settleAfterFight(res); }); },900);
+   var fightDelay=G.catShortDelay?200:900; G.catShortDelay=false;
+   setTimeout(function(){ FightEngine.start(function(res){ settleAfterFight(res); }); },fightDelay);
   } else {
    settle(score.tip>=0?currentCust().price+score.tip:currentCust().price, null);
   }
@@ -1985,7 +2108,7 @@ var Flow=(function(){
    if(timerAcc>=1){ timerAcc=0; G.timeLeft=Math.max(0,G.timeLeft-1); G.mood=clamp(G.mood-0.12,0,100); UI.updateHUD(); if(G.timeLeft<=0){ UI.toast("⏰ 時間到！自動完成驗收"); finishCut(false); } }
   }
  }
- return { startDay:startDay, loadCustomer:loadCustomer, finishCut:finishCut, nextCustomer:nextCustomer, update:update };
+ return { startDay:startDay, loadCustomer:loadCustomer, finishCut:finishCut, nextCustomer:nextCustomer, update:update, triggerCatastrophe:triggerCatastrophe };
 })();
 /* ================= 初始化 / 輸入綁定 ================= */
 (function boot(){
