@@ -288,6 +288,7 @@ details.receiptDetails summary{cursor:pointer;font-weight:900;font-size:14px;pad
     <div id="guardBox"><span style="font-size:12px;font-weight:800">檔位</span></div>
     <button class="actBtn" id="rotL">⟲</button>
     <button class="actBtn" id="rotR">⟳</button>
+    <button class="actBtn" id="resetViewBtn" title="回到預設取景：成個頭置中喺面板之上嘅空白帶">⟲ 重置視角</button>
     <button class="actBtn" id="ghostBtn">👻 鬼影</button>
     <button class="actBtn" id="finishBtn">✅ 完成驗收</button>
   </div>
@@ -340,7 +341,12 @@ function clamp(v,a,b){ return Math.max(a,Math.min(b,v)); }
 /* ================= M4 · SCENE (Three.js) ================= */
 var Scene3D=(function(){
  var renderer,scene,camera,clock;
- var orbitAngle=0.55, orbitDist=4.4, orbitH=2.3;
+ var orbitAngle=0.55, orbitDist=4.4, orbitPitch=0.10;
+ var DEF_ANGLE=0.55, DEF_DIST=4.4, DEF_PITCH=0.10;
+ var PITCH_MIN=0.03, PITCH_MAX=0.42, DIST_MIN=3.6, DIST_MAX=5.0;
+ /* 客人頭部世界範圍（figure 原點 y=0.55＋頭中心 1.68）：下巴 1.84、頭頂連髮型／髮髻 2.88，中心 2.36 */
+ var HEAD_C=2.36, HEAD_TOP=2.88, HEAD_BOT=1.84;
+ var lastView=null;
  var customerGroup=null, hairGroup=null, ghostGroup=null, chairGroup=null, barberGroup=null;
  var hairBlocks=[], looseMeshes=[];
  var shakeT=0;
@@ -652,6 +658,16 @@ var Scene3D=(function(){
   box(1.6,0.5,0.6,0x4a7dd4,-3.8,0.25,-3.9); box(0.5,0.8,0.5,0xb5651d,4.4,0.4,2.8); box(0.7,0.7,0.7,0x3f9e4d,4.4,1.15,2.8);
   buildStreet();
   updateCamera();
+  /* 面板高度監察：工具列（檔位行彈出／收埋、摺行）或頂部 UI 高度一變，即刻重算取景補償，
+     唔使等旋轉螢幕或重入客人，先唔會俾變高咗嘅面板食住個頭 */
+  if(window.ResizeObserver){
+   var roPend=false;
+   var ro=new ResizeObserver(function(){
+    if(roPend) return; roPend=true;
+    requestAnimationFrame(function(){ roPend=false; if(G.phase!=="fight") updateCamera(); });
+   });
+   ["toolbar","hudStack","guideBanner","targetCard"].forEach(function(id){ var el=document.getElementById(id); if(el) ro.observe(el); });
+  }
  }
  var streetGroup=null;
  function buildStreet(){
@@ -677,24 +693,97 @@ var Scene3D=(function(){
   S(0.3,1.6,0.3,0x777777,-4.4,0.8,21.2); S(0.3,1.6,0.3,0x777777,4.4,0.8,21.2);
   S(0.55,0.7,0.55,0xff7a2e,-2,0.35,20.4); S(0.55,0.7,0.55,0xff7a2e,2,0.35,20.4);
  }
+ /* === 理髮取景：按「實際可見空白帶」即時計算，唔再用死嘅固定視點 ===
+    真機上面板高度同驗證環境唔同：工具列喺窄機上摺多幾行、揀電剪仲會多一行檔位掣，
+    面板一高，固定取景（舊版 lookY=2.85 把頭推到畫面 60%）就令個頭沉到面板後面被遮住大半。
+    而家每次取景都實測 DOM：空白帶 =（遮住畫面中央嘅頂部 UI 底部）→（工具列面板頂部），
+    用投影反算 lookY／FOV，令成個頭（下巴→髮頂／髮髻）置中落入空白帶、高度唔超過帶高 96%。
+    面板高度一變（檔位行彈出／收埋、引導橫額出現、旋轉螢幕），ResizeObserver 即刻重算補償。
+    同時保留角度保險：鏡頭高度永遠 ≥ 視點＋0.18（只會平視至輕微俯視，唔會仰視）、
+    垂直角度（pitch）鎖 0.03–0.42、距離鎖 3.6–5.0，點拖都拖唔出低仰視角、貼臉或遠到睇唔清。 */
+ function visibleBand(){
+  var vw=window.innerWidth||360, vh=window.innerHeight||800, cx=vw/2;
+  var top=0, bottom=vh;
+  function bumpTop(el){
+   if(!el) return;
+   var cs=window.getComputedStyle?getComputedStyle(el):null;
+   if(cs&&(cs.display==="none"||cs.visibility==="hidden")) return;
+   var r=el.getBoundingClientRect();
+   if(r.height>0 && r.left<cx && r.right>cx && r.bottom>top && r.top<vh*0.8) top=r.bottom;
+  }
+  bumpTop(document.getElementById("topbar"));
+  bumpTop(document.getElementById("hudStack"));
+  bumpTop(document.getElementById("guideBanner"));
+  bumpTop(document.getElementById("targetCard"));
+  bumpTop(document.getElementById("bubble"));
+  var tb=document.getElementById("toolbar");
+  if(tb){
+   var cs2=window.getComputedStyle?getComputedStyle(tb):null;
+   if(!(cs2&&(cs2.display==="none"||cs2.visibility==="hidden")) && !document.body.classList.contains("hud-min")){
+    var tr=tb.getBoundingClientRect();
+    if(tr.height>0 && tr.top>vh*0.3 && tr.top<bottom) bottom=tr.top;
+   }
+  }
+  top+=6; bottom-=6;
+  if(bottom-top<70){ top=Math.min(top,vh*0.30); bottom=Math.max(bottom,vh*0.72); }
+  return {top:top,bottom:bottom,h:Math.max(60,bottom-top),vh:vh};
+ }
+ function projectY(worldY,vh){
+  var v=new THREE.Vector3(0,worldY,0); v.project(camera);
+  return (1-v.y)*0.5*vh;
+ }
  function updateCamera(){
   if(G.phase==="fight"){ if(camera.fov!==50){ camera.fov=50; camera.updateProjectionMatrix(); } camera.position.set(0,5.2,8.6); camera.lookAt(0,0.8,0); return; }
-  /* 直向（手機）取景：面板堆疊佔據畫面上方、工具列佔底部，頭部必須完整落入中間空白帶。
-     距離不能拉遠：理髮鏡頭半徑 4.4 已貼近舖門（門框 z=4.6），再遠部機退到門外、門楣會遮鏡。
-     做法：距離不變（留在舖內），直向時改闊垂直 FOV（50→68）令個頭佔畫面比例縮小，
-     兼視點上移（lookAt y 1.9→2.85）令頭中心投影落在畫面高約 60% 處：
-     髮髻頂約 51%、髮頂約 54%、下巴約 66%，整頭連髮型都在目標卡與工具列之間，無遮擋。
-     橫向／桌面（aspect ≥ 0.85）沿用原本 FOV、距離與視點，構圖不變。 */
+  if(!camera) return;
+  orbitPitch=clamp(orbitPitch,PITCH_MIN,PITCH_MAX);
+  orbitDist=clamp(orbitDist,DIST_MIN,DIST_MAX);
   var asp=(camera&&camera.aspect)||1;
   var portrait=asp<0.85;
+  var band=visibleBand();
+  var vh=band.vh;
+  var desiredC=(band.top+band.bottom)/2, maxH=band.h*0.96;
   var fov=portrait? 68 : 50;
+  var lookY=HEAD_C, camH=HEAD_C+Math.sin(orbitPitch)*orbitDist;
+  var tPx=0,bPx=0,cPx=0;
+  for(var iter=0; iter<5; iter++){
+   if(camera.fov!==fov){ camera.fov=fov; camera.updateProjectionMatrix(); }
+   camH=Math.max(HEAD_C+Math.sin(orbitPitch)*orbitDist, lookY+0.18); /* 鏡頭永遠高過視點：杜絕仰視 */
+   var hd=Math.cos(orbitPitch)*orbitDist;
+   camera.position.set(Math.sin(orbitAngle)*hd,camH,Math.cos(orbitAngle)*hd);
+   camera.lookAt(0,lookY,0);
+   camera.updateMatrixWorld();
+   cPx=projectY(HEAD_C,vh);
+   var err=desiredC-cPx;
+   lookY+=err*(fov*Math.PI/180)*orbitDist/Math.max(1,vh);
+   camH=Math.max(HEAD_C+Math.sin(orbitPitch)*orbitDist, lookY+0.18);
+   camera.position.set(Math.sin(orbitAngle)*hd,camH,Math.cos(orbitAngle)*hd);
+   camera.lookAt(0,lookY,0);
+   camera.updateMatrixWorld();
+   tPx=projectY(HEAD_TOP,vh); bPx=projectY(HEAD_BOT,vh); cPx=projectY(HEAD_C,vh);
+   var hPx=bPx-tPx;
+   if(hPx>maxH){
+    var nf=clamp(fov*hPx/maxH, portrait?56:44, 88);
+    if(Math.abs(nf-fov)>0.4){ fov=nf; continue; }
+   }
+   if(Math.abs(desiredC-cPx)<2 && hPx<=maxH*1.02) break;
+  }
   if(camera.fov!==fov){ camera.fov=fov; camera.updateProjectionMatrix(); }
-  var camH=portrait? 2.45 : orbitH;
-  var lookY=portrait? 2.85 : 1.9;
-  var tx=Math.sin(orbitAngle)*orbitDist, tz=Math.cos(orbitAngle)*orbitDist;
-  camera.position.set(tx,camH,tz); camera.lookAt(0,lookY,0);
+  camH=Math.max(HEAD_C+Math.sin(orbitPitch)*orbitDist, lookY+0.18);
+  var hd2=Math.cos(orbitPitch)*orbitDist;
+  camera.position.set(Math.sin(orbitAngle)*hd2,camH,Math.cos(orbitAngle)*hd2);
+  camera.lookAt(0,lookY,0);
+  camera.updateMatrixWorld();
+  lastView={camH:camH,lookY:lookY,fov:fov,dist:orbitDist,pitch:orbitPitch,angle:orbitAngle,bandTop:band.top,bandBottom:band.bottom,headTopPx:projectY(HEAD_TOP,vh),headBotPx:projectY(HEAD_BOT,vh),headCenterPx:projectY(HEAD_C,vh),vh:vh};
  }
- function rotate(d){ orbitAngle+=d; updateCamera(); }
+ function rotate(d){
+  orbitAngle+=d;
+  while(orbitAngle>Math.PI) orbitAngle-=Math.PI*2;
+  while(orbitAngle<-Math.PI) orbitAngle+=Math.PI*2;
+  updateCamera();
+ }
+ function rotatePitch(d){ orbitPitch=clamp(orbitPitch+d,PITCH_MIN,PITCH_MAX); updateCamera(); }
+ function zoomBy(f){ orbitDist=clamp(orbitDist*f,DIST_MIN,DIST_MAX); updateCamera(); }
+ function resetView(){ orbitAngle=DEF_ANGLE; orbitDist=DEF_DIST; orbitPitch=DEF_PITCH; updateCamera(); }
  function triggerShake(){ shakeT=0.55; }
  var elapsed=0;
  function animate(cb){
@@ -715,7 +804,7 @@ var Scene3D=(function(){
  }
  function onResize(w,h){ if(!renderer) return; renderer.setSize(w,h); camera.aspect=w/Math.max(1,h); camera.updateProjectionMatrix(); updateCamera(); }
  return {
-  init:init, animate:animate, onResize:onResize, rotate:rotate, updateCamera:updateCamera,
+  init:init, animate:animate, onResize:onResize, rotate:rotate, rotatePitch:rotatePitch, zoomBy:zoomBy, resetView:resetView, getViewState:function(){return lastView;}, updateCamera:updateCamera,
   setCustomer:setCustomer, buildHair:buildHair, spawnLoose:spawnLoose, clearLoose:clearLoose, removeSomeLoose:removeSomeLoose, triggerShake:triggerShake,
   getHairBlocks:function(){return hairBlocks;},
   getCustomerGroup:function(){return customerGroup;},
@@ -955,7 +1044,7 @@ var HairEngine=(function(){
    var wrap=document.getElementById("stageWrap"), tt=document.getElementById("tooltip");
    var wr=wrap.getBoundingClientRect();
    if(G.phase!=="cut"){ tt.style.display="none"; return; }
-   if(pointerDown && orbiting){ Scene3D.rotate((ev.clientX-lastX)*0.008); lastX=ev.clientX; lastY=ev.clientY; lastPX=ev.clientX; lastPY=ev.clientY; return; }
+   if(pointerDown && orbiting){ Scene3D.rotate((ev.clientX-lastX)*0.008); if(Scene3D.rotatePitch) Scene3D.rotatePitch((ev.clientY-lastY)*0.004); lastX=ev.clientX; lastY=ev.clientY; lastPX=ev.clientX; lastPY=ev.clientY; return; }
    var b=null;
    if(pointerDown){
     /* 拖剪核心：沿上一個位置到現在位置的軌跡插值，逐點命中髮束並套用工具——
@@ -2004,7 +2093,9 @@ var Flow=(function(){
   var cust=currentCust();
   G.phase="cut"; G.mood=100; G.timeLeft=150; G.wet=false; G.wetTimer=0; G.cleaned=false; G.loose=0; G.combedCount=0; G.dried=false; G.sprayUsed=false; G.cutDone=false; G.edgedZones={}; G.chainOrder=[]; G.catastrophic=false; G.catReason=""; G.catZone=""; G.catShortDelay=false; G.score=null;
   if(UI.hideDisaster) UI.hideDisaster(); if(UI.hideStrokeWarn) UI.hideStrokeWarn();
-  Scene3D.setCustomer(cust); Scene3D.clearLoose(); Scene3D.updateCamera();
+  Scene3D.setCustomer(cust); Scene3D.clearLoose(); if(Scene3D.resetView) Scene3D.resetView(); else Scene3D.updateCamera();
+  /* 客人入場嗰刻面板高度可能仲喺變化（上一位結算彈窗收起等），下一幀再補算一次，確保取景用實測面板高度 */
+  if(window.requestAnimationFrame) requestAnimationFrame(function(){ requestAnimationFrame(function(){ if(G.phase==="cut") Scene3D.updateCamera(); }); });
   document.getElementById("phaseLab").textContent="✂️ 剪髮中";
   UI.say(cust.name,"「"+cust.ask+"」— 想要「"+cust.styleName+"」");
   UI.toast("👤 第 "+(G.custIdx+1)+" 位："+cust.name+"（難度 "+cust.diff+"/5）想要「"+cust.styleName+"」");
@@ -2126,6 +2217,9 @@ var Flow=(function(){
   document.querySelectorAll(".tool").forEach(function(x){ x.classList.toggle("on",x.dataset.tool===t); });
   document.getElementById("guardBox").classList.toggle("show",t==="clipper");
   UI.updateHUD();
+  /* 揀電剪會彈出檔位行、工具列面板即刻變高：等版面定落嚟之後重算取景，
+     把個頭移返上變矮咗嘅空白帶中間，唔俾變高嘅面板遮住（ResizeObserver 亦會補算） */
+  if(window.requestAnimationFrame) requestAnimationFrame(function(){ requestAnimationFrame(function(){ if(G.phase==="cut") Scene3D.updateCamera(); }); });
  }
  document.querySelectorAll(".tool").forEach(function(b){ b.addEventListener("click",function(){ setTool(b.dataset.tool); }); });
  var toolKeys={"1":"comb","2":"spray","3":"scissors","4":"clipper","5":"razor","6":"dryer","7":"vacuum"};
@@ -2141,6 +2235,8 @@ var Flow=(function(){
  window.addEventListener("keyup",function(e){ if(e.key==="Tab"){ ghostHeld=false; Scene3D.setGhost(false); } });
  document.getElementById("rotL").addEventListener("click",function(){ Scene3D.rotate(0.4); });
  document.getElementById("rotR").addEventListener("click",function(){ Scene3D.rotate(-0.4); });
+ var rvBtn=document.getElementById("resetViewBtn");
+ if(rvBtn) rvBtn.addEventListener("click",function(){ Scene3D.resetView(); });
  var gb2=document.getElementById("ghostBtn");
  gb2.addEventListener("pointerdown",function(){ Scene3D.setGhost(true); });
  gb2.addEventListener("pointerup",function(){ Scene3D.setGhost(false); });
@@ -2162,6 +2258,7 @@ var Flow=(function(){
   return;
  }
  Scene3D.init(stage);
+ Scene3D.getRenderer().domElement.addEventListener("wheel",function(ev){ if(G.phase!=="cut") return; ev.preventDefault(); Scene3D.zoomBy(ev.deltaY>0?1.09:0.92); },{passive:false});
  Scene3D.setCustomer(CUSTOMERS[0]);
  UI.updateHUD();
  HairEngine.bind(Scene3D.getRenderer().domElement);
