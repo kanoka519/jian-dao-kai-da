@@ -820,6 +820,7 @@ var Scene3D=(function(){
 var HairEngine=(function(){
  var raycaster=null, pointerDown=false, orbiting=false, lastX=0, lastY=0, hoverBlock=null;
  var slipCooldown=0;
+ var hudRefreshAcc=0; /* 「下一步」指示即時刷新計時：剪髮期間定期由即時髮束長度重算 HUD，唔單靠個別剪髮路徑呼叫 updateHUD */
  /* 防穿洞閘（同一筆）：每筆落筆時記低各區起筆長度；起筆時仍高過危險線（0.5cm）、
     而該區目標 ≥1.2cm 的話，這一筆最多只准剪到 0.5cm，到線即落閘＋出警告，該筆餘下時間
     不得再剪低該區。放手重按（新一筆起筆已 ≤0.55cm）視為蓄意動作，唔再落閘——
@@ -1144,7 +1145,7 @@ var HairEngine=(function(){
       放手後 1.5 秒停留期間（ttLinger）滑鼠移到邊都唔即刻隱藏，等計時器淡出 */
   }
   el.addEventListener("pointermove",onMove);
-  function up(){ pointerDown=false; orbiting=false; strokeGated={}; strokeStartCur={}; clipStrokeStart={}; lingerTooltip(); if(typeof UI!=="undefined"&&UI.hideStrokeWarn) UI.hideStrokeWarn(); }
+  function up(){ pointerDown=false; orbiting=false; strokeGated={}; strokeStartCur={}; clipStrokeStart={}; lingerTooltip(); if(typeof UI!=="undefined"&&UI.hideStrokeWarn) UI.hideStrokeWarn(); if(typeof UI!=="undefined"&&UI.updateHUD) UI.updateHUD(); /* 放手嗰刻即刻以即時長度重算提示，唔使等下一個刷新週期 */ }
   el.addEventListener("pointerup",up); el.addEventListener("pointercancel",up);
   /* pointer capture 釋放後 pointerleave 先至觸發：嗰陣唔可以即刻隱藏標籤，改行同放手一樣嘅 1.5 秒停留 */
   el.addEventListener("pointerleave",function(){ if(!pointerDown) lingerTooltip(); });
@@ -1153,6 +1154,12 @@ var HairEngine=(function(){
   slipCooldown=Math.max(0,slipCooldown-dt);
   if(G.phase!=="cut") return;
   if(G.wet){ G.wetTimer-=dt; if(G.wetTimer<=0){ G.wet=false; UI.updateHUD(); } }
+  /* 指示即時刷新：剪髮期間每約 150ms 由當前客人嘅即時髮束長度重算成個 HUD——
+     「下一步」提示、目標卡「目前要剪」同各區「現在 X cm」永遠跟實際長度一致，
+     唔再單靠個別剪髮路徑有冇呼叫 updateHUD 先至更新；任何一區一到達目標長度，
+     worstZone／computeNext 即刻將建議前進到下一個動作，唔會停喺已完成嘅步驟 */
+  hudRefreshAcc+=dt;
+  if(hudRefreshAcc>=0.15){ hudRefreshAcc=0; UI.updateHUD(); }
   /* 客人隨機移動：移動時剪髮會滑刀 */
   if(Math.random()<dt*0.14){ Scene3D.triggerShake(); slipCooldown=0.55; if(Math.random()<0.5) UI.say(currentCust().name,["不好意思，頸部有點癢…","我只動一點，不要剪錯啊。","咦，那邊好像有一隻蟑螂？"][Math.floor(Math.random()*3)]); }
  }
@@ -2046,7 +2053,7 @@ var UI=(function(){
     if(gb){ gb.classList.add("show"); $("guideStepLab").textContent="新手引導 · 第 "+(G.guideStep+1)+" / "+steps.length+" 步"; $("guideText").textContent=st.text; $("guideSub").textContent=st.sub||""; }
     document.body.classList.add("guide-on");
     say("老闆娘","「"+st.text+"」"+(st.sub?" "+st.sub:""));
-    if(hb) hb.textContent="下一步："+st.text;
+    if(hb) hb.textContent="下一步："+st.text+(st.zone?("（現在 "+zoneAvgOf(blocks,st.zone).toFixed(1)+"cm）"):""); /* 引導剪髮步同樣顯示即時長度，每次重算都跟實際髮束走，達標即刻跳下一步 */
     setGlow(st.tool,true);
     setMarker(st.zone||null);
     return;
