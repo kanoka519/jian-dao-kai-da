@@ -844,6 +844,18 @@ var HairEngine=(function(){
   return true;
  }
  function ensureRay(){ if(!raycaster && typeof THREE!=="undefined") raycaster=new THREE.Raycaster(); }
+ /* 浮動分區標籤重置：清走指向狀態並隱藏標籤、清走內容——客人切換／階段轉換時必呼，
+    保證唔會殘留上一位客人嘅標籤數字或「位置正確」判斷 */
+ function hideTooltip(){ var tt=document.getElementById("tooltip"); if(tt){ tt.style.display="none"; tt.innerHTML=""; } }
+ function resetHover(){ hoverBlock=null; pointerDown=false; orbiting=false; strokeGated={}; strokeStartCur={}; hideTooltip(); }
+ /* 即時分區數據：永遠由「當前客人」嘅現存髮束重新計平均，唔用任何快取／舊 block 嘅數字 */
+ function liveZone(zone){
+  var cust=currentCust(); if(!cust) return null;
+  var bs=Scene3D.getHairBlocks().filter(function(x){ return x.zone===zone; });
+  if(!bs.length) return null;
+  var cur=bs.reduce(function(s,x){ return s+x.cur; },0)/bs.length;
+  return { cur:cur, target:cust.target[zone] };
+ }
  function pickBlock(ev,el,loose){
   ensureRay(); if(!raycaster) return null;
   var r=el.getBoundingClientRect();
@@ -1063,10 +1075,25 @@ var HairEngine=(function(){
    }
    hoverBlock=b;
    if(b){
-    var diff=b.cur-b.target, cls="ok", mark="位置正確 ✅";
-    if(diff>0.4){ cls="under"; mark="還長 "+diff.toFixed(1)+"cm"; }
-    else if(diff<-0.4){ cls="over"; mark="剪過頭 "+Math.abs(diff).toFixed(1)+"cm ⚠️"; }
-    tt.innerHTML=ZONE_NAME[b.zone]+"｜現在 <b>"+b.cur.toFixed(1)+"cm</b>／目標 <b>"+b.target.toFixed(1)+"cm</b> <span class='"+cls+"'>"+mark+"</span>";
+    /* 浮動標籤三重防舊數據：(1) block 必須屬於當前客人嘅現存髮束，唔係就即刻隱藏；
+       (2) 數字由當前客人嘅分區即時重計，唔用舊 block 快取；
+       (3)「位置正確 ✅」只喺指向區正是當前建議區（同目標卡／下一步提示同一來源）而且長度達標先顯示 */
+    var curBlocks=Scene3D.getHairBlocks();
+    var lz=(curBlocks.indexOf(b)!==-1)? liveZone(b.zone) : null;
+    if(!lz){ tt.style.display="none"; tt.innerHTML=""; hoverBlock=null; return; }
+    var diff=lz.cur-lz.target;
+    var sugg=(typeof UI!=="undefined"&&UI.getSuggestion)? UI.getSuggestion() : null;
+    var isSugg=!!(sugg&&sugg.zones&&sugg.zones.indexOf(b.zone)!==-1);
+    var cls, mark;
+    if(diff<-0.4){ cls="over"; mark="剪過頭 "+Math.abs(diff).toFixed(1)+"cm ⚠️"; }
+    else if(isSugg){
+     if(diff>0.4){ cls="under"; mark="還長 "+diff.toFixed(1)+"cm · 剪呢度"; }
+     else { cls="ok"; mark="位置正確 ✅"; }
+    }
+    else if(sugg&&sugg.zone){ cls="under"; mark=(diff>0.4?("還長 "+diff.toFixed(1)+"cm · "):"長度已達目標 · ")+"唔係建議區，建議先剪"+ZONE_NAME[sugg.zone]; }
+    else if(sugg&&sugg.stepText){ cls="under"; mark="唔係而家要剪嘅區 · 跟下一步提示做"; }
+    else { cls="under"; mark= diff>0.4?("還長 "+diff.toFixed(1)+"cm"):"長度已達目標"; }
+    tt.innerHTML="你正指著："+ZONE_NAME[b.zone]+"｜現在 <b>"+lz.cur.toFixed(1)+"cm</b>／目標 <b>"+lz.target.toFixed(1)+"cm</b> <span class='"+cls+"'>"+mark+"</span>";
     tt.style.display="block";
     /* 浮動分區標籤收正：量度實際闊高後按畫面邊界夾位（左右上下各留 8px），
        近右邊時改喺指標左側顯示，任何位置文字都完整喺畫面內，唔會被右邊切走 */
@@ -1080,8 +1107,9 @@ var HairEngine=(function(){
     tt.style.left=tx+"px"; tt.style.top=ty+"px";
    } else tt.style.display="none";
   });
-  function up(){ pointerDown=false; orbiting=false; strokeGated={}; strokeStartCur={}; if(typeof UI!=="undefined"&&UI.hideStrokeWarn) UI.hideStrokeWarn(); }
+  function up(){ pointerDown=false; orbiting=false; strokeGated={}; strokeStartCur={}; hideTooltip(); if(typeof UI!=="undefined"&&UI.hideStrokeWarn) UI.hideStrokeWarn(); }
   el.addEventListener("pointerup",up); el.addEventListener("pointercancel",up);
+  el.addEventListener("pointerleave",function(){ if(!pointerDown) hideTooltip(); });
  }
  function update(dt){
   slipCooldown=Math.max(0,slipCooldown-dt);
@@ -1090,7 +1118,7 @@ var HairEngine=(function(){
   /* 客人隨機移動：移動時剪髮會滑刀 */
   if(Math.random()<dt*0.14){ Scene3D.triggerShake(); slipCooldown=0.55; if(Math.random()<0.5) UI.say(currentCust().name,["不好意思，頸部有點癢…","我只動一點，不要剪錯啊。","咦，那邊好像有一隻蟑螂？"][Math.floor(Math.random()*3)]); }
  }
- return { bind:bind, update:update, moodHit:moodHit };
+ return { bind:bind, update:update, moodHit:moodHit, resetHover:resetHover, hideTooltip:hideTooltip };
 })();
 /* ================= M6 · SCORE 計分引擎 ================= */
 var ScoreEngine=(function(){
@@ -1451,7 +1479,7 @@ var FightEngine=(function(){
   var chair=Scene3D.getChair(); if(chair) chair.position.set(0.6,0,-2.2);
   buildProps(); clearStars(); setupHair(); buildNPCs();
   Scene3D.updateCamera(); resetJoy();
-  ["bubble","targetCard","topbar","toolbar","hintBar"].forEach(function(id){ document.getElementById(id).style.display="none"; });
+  ["bubble","targetCard","topbar","toolbar","hintBar","tooltip"].forEach(function(id){ var el=document.getElementById(id); if(el){ el.style.display="none"; if(id==="tooltip") el.innerHTML=""; } });
   document.getElementById("fightHud").style.display="block";
   document.getElementById("fightPad").style.display="flex";
   document.getElementById("movePad").style.display="flex";
@@ -1877,6 +1905,39 @@ var UI=(function(){
   ZONES.forEach(function(z){ var cur=zoneAvgOf(blocks,z.id), tg=cust.target[z.id], gap=cur-tg; if(!best||gap>best.gap) best={zone:z.id,cur:cur,target:tg,gap:gap}; });
   return best;
  }
+ /* ===== 唯一建議來源（Single Source of Truth）=====
+    目標卡「目前要剪」、下一步提示、浮動標籤嘅「位置正確」判斷，三者共用呢個函數，
+    唔再各自計出唔同區域：
+    · 引導進行中：跟引導當前步——剪髮步用嗰一步指定嘅區；修邊步用兩鬢／後腦入面最長嗰區；
+      非剪髮步（梳／噴水／定型／吸碎髮／驗收）就冇建議區，只回 stepText。
+    · 非引導：跟 computeNext 嘅建議（剪髮步用差距最大嗰區；修邊步同上）。 */
+ function suggestedInfo(blocks,cs,wz){
+  var cust=currentCust(); if(!cust||!blocks||!blocks.length) return {zone:null,zones:[],stepText:""};
+  function edgeWorst(){
+   var best=null;
+   ["left","right","back"].forEach(function(zid){ var cur=zoneAvgOf(blocks,zid), tg=cust.target[zid], gap=cur-tg; if(!best||gap>best.gap) best={zone:zid,cur:cur,target:tg,gap:gap}; });
+   return best;
+  }
+  if(G.guideActive){
+   var steps=guideSteps(), si=G.guideStep, st=steps[si], gd=0;
+   while(st && !st.finish && st.done(blocks) && gd<14){ si++; st=steps[si]; gd++; }
+   if(!st) return {zone:null,zones:[],stepText:"可以完成驗收了"};
+   if(st.zone){ var cur1=zoneAvgOf(blocks,st.zone); return {zone:st.zone,zones:[st.zone],cur:cur1,target:cust.target[st.zone],gap:cur1-cust.target[st.zone]}; }
+   if(st.key==="edge"){ var eb=edgeWorst(); return {zone:eb.zone,zones:["left","right","back"],cur:eb.cur,target:eb.target,gap:eb.gap,edge:true}; }
+   return {zone:null,zones:[],stepText:st.text};
+  }
+  var nx=computeNext(blocks,cs,wz);
+  if(nx.zone){ var cur2=zoneAvgOf(blocks,nx.zone); return {zone:nx.zone,zones:[nx.zone],cur:cur2,target:cust.target[nx.zone],gap:cur2-cust.target[nx.zone]}; }
+  if(nx.tool==="razor"){ var eb2=edgeWorst(); return {zone:eb2.zone,zones:["left","right","back"],cur:eb2.cur,target:eb2.target,gap:eb2.gap,edge:true}; }
+  return {zone:null,zones:[],stepText:nx.text};
+ }
+ /* 俾浮動標籤即時查詢：每次由當前客人嘅現存髮束重新計，唔用快取，保證唔會讀到上一位客人嘅建議 */
+ function computeSuggestionFresh(){
+  var blocks=Scene3D.getHairBlocks();
+  if(!blocks||!blocks.length) return {zone:null,zones:[],stepText:""};
+  return suggestedInfo(blocks,chainState(blocks),worstZone(blocks));
+ }
+ function hideZoneTooltip(){ var tt=$("tooltip"); if(tt){ tt.style.display="none"; tt.innerHTML=""; } }
  function computeNext(blocks,cs,wz){
   if(!cs.comb) return {text:"先拿梳子梳順頭髮（未梳順剪髮會滑手）",tool:"comb"};
   if(!cs.spray) return {text:"噴水濕髮，剪裁會更準確",tool:"spray"};
@@ -1927,9 +1988,16 @@ var UI=(function(){
    var order=["comb","spray","cut","edge","dry","vacuum"], labels=["梳","噴","剪","邊","吹","吸"];
    cd.innerHTML=order.map(function(k,i){ return "<span class='"+(cs[k]?"done":"todo")+"'>"+(cs[k]?"●":"○")+"</span>"; }).join("")+" <span class='dlab'>"+labels.map(function(l,i){ return (cs[order[i]]?"✓":"")+l; }).join("·")+"</span>";
   }
-  if(ft&&wz) ft.innerHTML="目前要剪：<b>"+ZONE_NAME[wz.zone]+"</b> 現在 <b>"+wz.cur.toFixed(1)+"cm</b>／目標 <b>"+wz.target.toFixed(1)+"cm</b>";
+  /* 目標卡同引導／下一步提示共用 suggestedInfo：有建議區先顯示嗰區嘅即時數字；
+     非剪髮步就顯示目前步驟，唔再自己另計一個差距最大區嚟同引導打架 */
+  var sugg=suggestedInfo(blocks,cs,wz);
+  if(ft){
+   if(sugg.zone) ft.innerHTML="目前要剪：<b>"+ZONE_NAME[sugg.zone]+"</b> 現在 <b>"+sugg.cur.toFixed(1)+"cm</b>／目標 <b>"+sugg.target.toFixed(1)+"cm</b>";
+   else if(sugg.stepText) ft.innerHTML="目前步驟：<b>"+sugg.stepText+"</b>";
+   else if(wz) ft.innerHTML="目前要剪：<b>"+ZONE_NAME[wz.zone]+"</b> 現在 <b>"+wz.cur.toFixed(1)+"cm</b>／目標 <b>"+wz.target.toFixed(1)+"cm</b>";
+  }
   var rows=document.querySelectorAll("#targetRows .row");
-  rows.forEach(function(r,i){ r.classList.toggle("zoneGlow", !!(wz&&ZONES[i]&&ZONES[i].id===wz.zone)); });
+  rows.forEach(function(r,i){ r.classList.toggle("zoneGlow", !!(sugg.zone&&ZONES[i]&&ZONES[i].id===sugg.zone)); });
   if(G.phase!=="cut"){ clearGuideFx(); return; }
   if(G.guideActive){
    var steps=guideSteps(), st=steps[G.guideStep], guard=0;
@@ -2032,6 +2100,7 @@ var UI=(function(){
   return h;
  }
  function showReceipt(score,paid,extraHtml){
+  hideZoneTooltip(); /* 結算嗰刻即刻收起浮動標籤，唔俾佢留到下一位客人 */
   var cust=currentCust();
   var worstHtml=score.worst.map(function(w){
    var dir= w.b.cur>w.b.target?("還長 "+w.err.toFixed(1)+"cm"):("剪短了 "+w.err.toFixed(1)+"cm");
@@ -2079,7 +2148,7 @@ var UI=(function(){
   $("endOverlay").classList.add("show");
   $("againBtn").addEventListener("click",function(){ location.reload(); });
  }
- return { toast:toast, say:say, updateHUD:updateHUD, showReceipt:showReceipt, showEnd:showEnd, floatFx:floatFx, clearGuideFx:clearGuideFx, showStrokeWarn:showStrokeWarn, hideStrokeWarn:hideStrokeWarn, showDisaster:showDisaster, hideDisaster:hideDisaster };
+ return { toast:toast, say:say, updateHUD:updateHUD, showReceipt:showReceipt, showEnd:showEnd, floatFx:floatFx, clearGuideFx:clearGuideFx, showStrokeWarn:showStrokeWarn, hideStrokeWarn:hideStrokeWarn, showDisaster:showDisaster, hideDisaster:hideDisaster, getSuggestion:computeSuggestionFresh, hideZoneTooltip:hideZoneTooltip };
 })();
 /* ================= M9 · FLOW 流程控制 ================= */
 var Flow=(function(){
@@ -2093,6 +2162,10 @@ var Flow=(function(){
   var cust=currentCust();
   G.phase="cut"; G.mood=100; G.timeLeft=150; G.wet=false; G.wetTimer=0; G.cleaned=false; G.loose=0; G.combedCount=0; G.dried=false; G.sprayUsed=false; G.cutDone=false; G.edgedZones={}; G.chainOrder=[]; G.catastrophic=false; G.catReason=""; G.catZone=""; G.catShortDelay=false; G.score=null;
   if(UI.hideDisaster) UI.hideDisaster(); if(UI.hideStrokeWarn) UI.hideStrokeWarn();
+  /* 客人切換＝指示狀態完全重置：浮動標籤即刻隱藏兼清走內容、指向狀態清零，
+     唔俾上一位客人嘅分區數字／「位置正確」判斷殘留到新客人畫面 */
+  if(UI.hideZoneTooltip) UI.hideZoneTooltip();
+  if(typeof HairEngine!=="undefined"&&HairEngine.resetHover) HairEngine.resetHover();
   Scene3D.setCustomer(cust); Scene3D.clearLoose(); if(Scene3D.resetView) Scene3D.resetView(); else Scene3D.updateCamera();
   /* 客人入場嗰刻面板高度可能仲喺變化（上一位結算彈窗收起等），下一幀再補算一次，確保取景用實測面板高度 */
   if(window.requestAnimationFrame) requestAnimationFrame(function(){ requestAnimationFrame(function(){ if(G.phase==="cut") Scene3D.updateCamera(); }); });
