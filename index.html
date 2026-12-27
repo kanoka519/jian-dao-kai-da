@@ -34,7 +34,7 @@ body.hud-min #bubble,body.hud-min #targetCard,body.hud-min #toolbar,body.hud-min
 .meter{height:10px;background:rgba(0,0,0,.25);border-radius:99px;overflow:hidden;margin:4px 0 8px}
 .meter>i{display:block;height:100%;background:var(--good);transition:width .25s}
 .meter.mood>i{background:var(--accent)}
-#tooltip{position:absolute;pointer-events:none;background:#111;color:#fff;border-radius:8px;padding:5px 9px;font-size:12.5px;font-weight:700;display:none;z-index:9;white-space:nowrap;max-width:calc(100vw - 16px);box-sizing:border-box;overflow:hidden;text-overflow:ellipsis}
+#tooltip{position:absolute;pointer-events:none;background:#111;color:#fff;border-radius:8px;padding:5px 9px;font-size:12.5px;font-weight:700;display:none;z-index:9;white-space:nowrap;max-width:calc(100vw - 16px);box-sizing:border-box;overflow:hidden;text-overflow:ellipsis;transition:opacity .28s ease}
 #tooltip .ok{color:var(--good)}#tooltip .over{color:#ff8a7a}#tooltip .under{color:#ffd166}
 #fightHud{position:absolute;left:50%;transform:translateX(-50%);top:calc(10px + env(safe-area-inset-top,0px));width:min(680px,94vw);display:none;z-index:9;background:rgba(0,0,0,.38);border:1px solid rgba(255,255,255,.16);border-radius:16px;padding:10px 12px 6px;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
 .hpRow{display:flex;align-items:center;gap:8px;margin-bottom:6px;font-weight:900;font-size:13px;color:#fff;text-shadow:0 1px 3px #000}
@@ -263,7 +263,7 @@ details.receiptDetails summary{cursor:pointer;font-weight:900;font-size:14px;pad
         <tr><td>Q / E</td><td>轉動椅子與視角（手機按 ⟲ ⟳ 按鈕）</td></tr>
         <tr><td>1 – 7</td><td>換工具：梳、噴水、剪刀、電剪、剃刀、吹風機、吸頭機，各有專屬作用（按鈕上有用途標籤，右側目標卡會顯示所選工具的用途與當前狀態）</td></tr>
         <tr><td>🔗 工具鏈</td><td>梳順 → 噴水 → 剪／推 → 剃刀修邊 → 吹風定型 → 吸走碎髮：順序做齊在驗收單有工具鏈加成。未梳順便剪會滑手多剪；剃刀只宜在兩鬢／後腦接近目標時修邊，用錯位置心情大跌；未吹風定型，整齊分上限 70、心情分上限 85；未吸走碎髮，乾淨分上限 68</td></tr>
-        <tr><td>電剪檔位</td><td>0.6 / 0.9 / 1.2 / 2.0 / 3.0 cm，一推到底</td></tr>
+        <tr><td>電剪檔位</td><td>0.6 / 0.9 / 1.2 / 2.0 / 3.0 cm，逐筆推進：每筆最多推約 1.5cm，放手再推多幾筆先到檔位</td></tr>
         <tr><td>Tab 按住</td><td>目標鬼影對照，放開即收起，不能長時間開啟作弊</td></tr>
         <tr><td>打到甩髮</td><td>格鬥擊中會整束打甩頭髮，地上會留下一陣；頭髮餘量顯示在血條下方。把客人打至完全光頭，他會掩面崩潰投降，直接滑稽結算。你本人也會被打甩頭髮，愈禿客人打得愈痛。</td></tr>
         <tr><td>客人逃跑</td><td>客人血量跌至四成或以下時會大喊逃跑（跌穿門檻的一擊不會直接要他的命，必定先觸發逃跑），衝出店門跑到街上。用搖桿／WASD 追出去繼續打：在街上打倒他算追捕成功；讓他跑到街道盡頭或拖完逃跑時間，他便逃走成功，不付款並輕扣名聲。</td></tr>
@@ -281,7 +281,7 @@ details.receiptDetails summary{cursor:pointer;font-weight:900;font-size:14px;pad
     <button class="tool" data-tool="comb">🪮 梳<small>1 · 梳順防滑手</small></button>
     <button class="tool" data-tool="spray">💦 噴水<small>2 · 濕髮更準確</small></button>
     <button class="tool on" data-tool="scissors">✂️ 剪刀<small>3 · 精細逐少修剪</small></button>
-    <button class="tool" data-tool="clipper">🔌 電剪<small>4 · 快速推至檔位</small></button>
+    <button class="tool" data-tool="clipper">🔌 電剪<small>4 · 逐筆推向檔位</small></button>
     <button class="tool" data-tool="razor">🪒 剃刀<small>5 · 修邊頸線・高風險</small></button>
     <button class="tool" data-tool="dryer">🌬️ 吹風機<small>6 · 定型解除整齊上限</small></button>
     <button class="tool" data-tool="vacuum">🌀 吸頭機<small>7 · 吸走碎髮定乾淨</small></button>
@@ -826,6 +826,10 @@ var HairEngine=(function(){
     蓄意剃光頭仍然可以，但必須分兩筆明確進行，不會一筆拖曳無意中穿洞。 */
  var DANGER_CM=0.5;
  var strokeGated={}, strokeStartCur={};
+ /* 電剪漸進預算：同一筆（一次按住）內，每區最多向檔位推進 CLIP_STROKE_MAX；每下命中最多推 CLIP_STEP，
+    跟手指移動逐點發生——要推到檔位長度必須放手再推多幾筆，唔會一拖成區跳到檔位 */
+ var CLIP_STEP=0.4, CLIP_STROKE_MAX=1.5;
+ var clipStrokeStart={};
  function gateProposed(b,proposed){
   if(!b || b.target<1.2) return proposed;
   if(strokeGated[b.zone]) return null;
@@ -846,8 +850,22 @@ var HairEngine=(function(){
  function ensureRay(){ if(!raycaster && typeof THREE!=="undefined") raycaster=new THREE.Raycaster(); }
  /* 浮動分區標籤重置：清走指向狀態並隱藏標籤、清走內容——客人切換／階段轉換時必呼，
     保證唔會殘留上一位客人嘅標籤數字或「位置正確」判斷 */
- function hideTooltip(){ var tt=document.getElementById("tooltip"); if(tt){ tt.style.display="none"; tt.innerHTML=""; } }
- function resetHover(){ hoverBlock=null; pointerDown=false; orbiting=false; strokeGated={}; strokeStartCur={}; hideTooltip(); }
+ var ttHideTimer=0, ttFadeTimer=0, ttLinger=false;
+ function ttCancelTimers(){ if(ttHideTimer){ clearTimeout(ttHideTimer); ttHideTimer=0; } if(ttFadeTimer){ clearTimeout(ttFadeTimer); ttFadeTimer=0; } ttLinger=false; }
+ function hideTooltip(){ ttCancelTimers(); var tt=document.getElementById("tooltip"); if(tt){ tt.style.display="none"; tt.style.opacity=""; tt.innerHTML=""; } }
+ /* 放手後標籤唔即刻消失：停留約 1.5 秒俾玩家睇清數字，先淡出收起。
+    只有呢個「自然收尾」會行計時淡出；換客人／結算／開打行 hideTooltip 即刻清空，唔受影響 */
+ function lingerTooltip(){
+  var tt=document.getElementById("tooltip"); if(!tt || tt.style.display==="none" || !tt.innerHTML) return;
+  ttCancelTimers(); ttLinger=true; /* 停留期間：hover 移動唔准即刻隱藏，統一由呢個計時器收起 */
+  ttHideTimer=setTimeout(function(){
+   ttHideTimer=0; tt.style.opacity="0";
+   ttFadeTimer=setTimeout(function(){ ttFadeTimer=0; ttLinger=false; tt.style.display="none"; tt.style.opacity=""; tt.innerHTML=""; },300);
+  },1500);
+ }
+ /* 標籤再次顯示／更新嗰陣：取消待定的淡出，回復不透明——按住拖剪期間標籤全程常駐 */
+ function reviveTooltip(){ ttCancelTimers(); var tt=document.getElementById("tooltip"); if(tt) tt.style.opacity="1"; }
+ function resetHover(){ hoverBlock=null; pointerDown=false; orbiting=false; strokeGated={}; strokeStartCur={}; clipStrokeStart={}; hideTooltip(); }
  /* 即時分區數據：永遠由「當前客人」嘅現存髮束重新計平均，唔用任何快取／舊 block 嘅數字 */
  function liveZone(zone){
   var cust=currentCust(); if(!cust) return null;
@@ -931,24 +949,36 @@ var HairEngine=(function(){
    if(b.cur<b.target-1.0) moodHit(7,"喂喂喂！那裏剪過頭了！");
    checkCatastrophic(b);
   } else if(G.tool==="clipper"){
-   /* 電剪：快速大面積推短至檔位長度；未梳順有機會推歪低於檔位 */
+   /* 電剪：漸進式推剪——只沿拖曳路徑逐點命中先至生效，每下最多推 CLIP_STEP，
+      同一筆內每區累計最多向檔位推進 CLIP_STROKE_MAX，要推到檔位須放手再推多幾筆；
+      未梳順有機會推歪，目標降至檔位 −0.3（同樣受每下／每筆上限約束，唔會瞬間跳變） */
    if(b.cur>G.guard){
+    if(!(b.zone in clipStrokeStart)) clipStrokeStart[b.zone]=b.cur;
     var slipped=false;
-    var propC;
-    if(!b.combed && Math.random()<0.3){ propC=Math.max(0,+(G.guard-0.3).toFixed(2)); slipped=true; }
-    else propC=G.guard;
-    propC=gateProposed(b,propC);
-    if(propC===null){ gateBlocked(b); return; }
-    b.cur=propC;
-    G.cutDone=true; chainStep("cut");
-    Scene3D.refreshHair();
-    Scene3D.spawnLoose(wp.x,wp.y+0.25,wp.z,cust.hairColor);
-    AudioFX.buzz();
-    if(slipped) fx("clipSlip","未梳順，電剪推歪了 −0.3cm！","warn",900);
-    else fx("clip","🔌 已推至 "+G.guard.toFixed(1)+"cm","good",650);
-    UI.updateHUD();
-    if(b.cur<b.target-1.0) moodHit(5,"推得這麼短的？！");
-    checkCatastrophic(b);
+    var tgtC=G.guard;
+    if(!b.combed && Math.random()<0.3){ tgtC=Math.max(0,+(G.guard-0.3).toFixed(2)); slipped=true; }
+    var floorC=Math.max(tgtC, +(clipStrokeStart[b.zone]-CLIP_STROKE_MAX).toFixed(2));
+    var propC=Math.max(floorC, +(b.cur-CLIP_STEP).toFixed(2));
+    if(propC<b.cur){
+     propC=gateProposed(b,propC);
+     if(propC===null){ gateBlocked(b); return; }
+     if(propC>=b.cur) return; /* 防穿洞閘夾返高過現長：今下唔郁 */
+     b.cur=propC;
+     G.cutDone=true; chainStep("cut");
+     Scene3D.refreshHair();
+     Scene3D.spawnLoose(wp.x,wp.y+0.25,wp.z,cust.hairColor);
+     AudioFX.buzz();
+     if(slipped) fx("clipSlip","未梳順，電剪推歪了！","warn",900);
+     else if(b.cur<=tgtC+0.001) fx("clip","🔌 已推至檔位 "+tgtC.toFixed(1)+"cm","good",650);
+     else fx("clip","🔌 推剪中：現在 "+b.cur.toFixed(1)+"cm／檔位 "+G.guard.toFixed(1)+"cm","good",650);
+     UI.updateHUD();
+     if(b.cur<b.target-1.0) moodHit(5,"推得這麼短的？！");
+     checkCatastrophic(b);
+    } else if(b.cur>floorC+0.001){
+     /* 未到檔位但未郁到：純粹係節流間隔，靜靜等下一下命中 */
+    } else if(b.cur>tgtC+0.001){
+     fx("clipMax","🔌 今筆已推盡 "+CLIP_STROKE_MAX.toFixed(1)+"cm，放手再推先繼續","info",1200);
+    }
    }
   } else if(G.tool==="razor"){
    /* 剃刀：專修邊界與頸線（左鬢／右鬢／後腦）——接近目標時逐少修邊並標記已修邊，整齊加成大；
@@ -1045,17 +1075,18 @@ var HairEngine=(function(){
   el.addEventListener("pointerdown",function(ev){
    if(G.phase!=="cut") return;
    el.setPointerCapture(ev.pointerId);
-   /* 新一筆：防穿洞閘重置——記低各區起筆長度，放手重按先可以再剪低已到危險線的區域 */
-   strokeGated={}; strokeStartCur={};
+   /* 新一筆：防穿洞閘重置——記低各區起筆長度，放手重按先可以再剪低已到危險線的區域；
+      電剪每筆推進預算亦喺呢度重置，放手再按先有新一筆嘅 1.5cm 額度 */
+   strokeGated={}; strokeStartCur={}; clipStrokeStart={};
    if(typeof UI!=="undefined"&&UI.hideStrokeWarn) UI.hideStrokeWarn();
    var b=pickBlock(ev,el);
    pointerDown=true; orbiting=!b; lastX=ev.clientX; lastY=ev.clientY; lastPX=ev.clientX; lastPY=ev.clientY;
-   if(b) applyTool(b,performance.now());
+   if(b){ applyTool(b,performance.now()); onMove(ev); } /* 落筆嗰刻即刻顯示標籤，唔使等第一次移動先出現 */
   });
-  el.addEventListener("pointermove",function(ev){
+  function onMove(ev){
    var wrap=document.getElementById("stageWrap"), tt=document.getElementById("tooltip");
    var wr=wrap.getBoundingClientRect();
-   if(G.phase!=="cut"){ tt.style.display="none"; return; }
+   if(G.phase!=="cut"){ hideTooltip(); return; }
    if(pointerDown && orbiting){ Scene3D.rotate((ev.clientX-lastX)*0.008); if(Scene3D.rotatePitch) Scene3D.rotatePitch((ev.clientY-lastY)*0.004); lastX=ev.clientX; lastY=ev.clientY; lastPX=ev.clientX; lastPY=ev.clientY; return; }
    var b=null;
    if(pointerDown){
@@ -1073,7 +1104,9 @@ var HairEngine=(function(){
    } else {
     b=pickBlock(ev,el);
    }
-   hoverBlock=b;
+   if(b) hoverBlock=b;
+   else if(pointerDown) b=hoverBlock; /* 拖剪期間指標甩出髮區／掠過空隙：標籤唔准隱藏，沿用上一束繼續即時更新（pointer capture 已確保事件唔會因離開元素而中斷） */
+   else hoverBlock=null;
    if(b){
     /* 浮動標籤三重防舊數據：(1) block 必須屬於當前客人嘅現存髮束，唔係就即刻隱藏；
        (2) 數字由當前客人嘅分區即時重計，唔用舊 block 快取；
@@ -1093,6 +1126,7 @@ var HairEngine=(function(){
     else if(sugg&&sugg.zone){ cls="under"; mark=(diff>0.4?("還長 "+diff.toFixed(1)+"cm · "):"長度已達目標 · ")+"唔係建議區，建議先剪"+ZONE_NAME[sugg.zone]; }
     else if(sugg&&sugg.stepText){ cls="under"; mark="唔係而家要剪嘅區 · 跟下一步提示做"; }
     else { cls="under"; mark= diff>0.4?("還長 "+diff.toFixed(1)+"cm"):"長度已達目標"; }
+    reviveTooltip(); /* 取消放手後待定的淡出：只要仲指住／拖住，標籤全程常駐顯示 */
     tt.innerHTML="你正指著："+ZONE_NAME[b.zone]+"｜現在 <b>"+lz.cur.toFixed(1)+"cm</b>／目標 <b>"+lz.target.toFixed(1)+"cm</b> <span class='"+cls+"'>"+mark+"</span>";
     tt.style.display="block";
     /* 浮動分區標籤收正：量度實際闊高後按畫面邊界夾位（左右上下各留 8px），
@@ -1105,11 +1139,15 @@ var HairEngine=(function(){
     if(ty+th>wr.height-8) ty=ev.clientY-wr.top-th-10;
     if(ty<8) ty=8;
     tt.style.left=tx+"px"; tt.style.top=ty+"px";
-   } else tt.style.display="none";
-  });
-  function up(){ pointerDown=false; orbiting=false; strokeGated={}; strokeStartCur={}; hideTooltip(); if(typeof UI!=="undefined"&&UI.hideStrokeWarn) UI.hideStrokeWarn(); }
+   } else if(!pointerDown && !ttLinger) tt.style.display="none";
+   /* pointerDown 但從未命中任何髮束（例如嗰筆係轉鏡頭）：標籤維持現狀，唔喺拖曳中途郁佢；
+      放手後 1.5 秒停留期間（ttLinger）滑鼠移到邊都唔即刻隱藏，等計時器淡出 */
+  }
+  el.addEventListener("pointermove",onMove);
+  function up(){ pointerDown=false; orbiting=false; strokeGated={}; strokeStartCur={}; clipStrokeStart={}; lingerTooltip(); if(typeof UI!=="undefined"&&UI.hideStrokeWarn) UI.hideStrokeWarn(); }
   el.addEventListener("pointerup",up); el.addEventListener("pointercancel",up);
-  el.addEventListener("pointerleave",function(){ if(!pointerDown) hideTooltip(); });
+  /* pointer capture 釋放後 pointerleave 先至觸發：嗰陣唔可以即刻隱藏標籤，改行同放手一樣嘅 1.5 秒停留 */
+  el.addEventListener("pointerleave",function(){ if(!pointerDown) lingerTooltip(); });
  }
  function update(dt){
   slipCooldown=Math.max(0,slipCooldown-dt);
@@ -1955,7 +1993,7 @@ var UI=(function(){
    {key:"spray",tool:"spray",text:"噴水濕髮，剪得更準",sub:"揀噴水壺，在頭髮上按一下。濕髮 30 秒內剪裁最準確。",done:function(){ return !!G.sprayUsed; }}
   ];
   ZONES.forEach(function(z){
-   steps.push({key:"cut_"+z.id,tool:"scissors",zone:z.id,text:"把"+z.name+"剪到 "+c.target[z.id].toFixed(1)+"cm",sub:"揀剪刀，在發光的"+z.name+"位置按住拖動來剪；數字接近目標便停手。太長可用電剪推快一點。",done:function(b){ return zoneAvgOf(b,z.id)<=c.target[z.id]+0.6; }});
+   steps.push({key:"cut_"+z.id,tool:"scissors",zone:z.id,text:"把"+z.name+"剪到 "+c.target[z.id].toFixed(1)+"cm",sub:"揀剪刀，在發光的"+z.name+"位置按住拖動來剪；數字接近目標便停手。太長可用電剪逐筆推短。",done:function(b){ return zoneAvgOf(b,z.id)<=c.target[z.id]+0.6; }});
   });
   steps.push({key:"edge",tool:"razor",text:"用剃刀修邊：兩鬢和後腦",sub:"揀剃刀，在兩鬢／後腦接近目標的位置輕輕修邊，整齊會加分。不要用在頭頂和瀏海。",done:function(b){ if(chainState(b).edge) return true; return ["left","right","back"].every(function(zid){ return Math.abs(zoneAvgOf(b,zid)-c.target[zid])<=0.35; }); }});
   steps.push({key:"dry",tool:"dryer",text:"用吹風機吹乾定型",sub:"揀吹風機，在頭髮上按一下。未定型，整齊和心情分數會有上限。",done:function(){ return !!G.dried; }});
@@ -2026,7 +2064,7 @@ var UI=(function(){
   comb:{icon:"🪮",name:"梳",purpose:"梳順防滑手"},
   spray:{icon:"💦",name:"噴水",purpose:"濕髮更準，30 秒內剪裁誤差大減"},
   scissors:{icon:"✂️",name:"剪刀",purpose:"精細逐少修剪（每次約 0.4cm）"},
-  clipper:{icon:"🔌",name:"電剪",purpose:"快速大面積推短至檔位長度"},
+  clipper:{icon:"🔌",name:"電剪",purpose:"沿拖曳路徑逐筆推向檔位長度（每筆最多約 1.5cm）"},
   razor:{icon:"🪒",name:"剃刀",purpose:"修邊界與頸線，整齊加成大但高風險"},
   dryer:{icon:"🌬️",name:"吹風機",purpose:"收尾定型，解除整齊／心情上限"},
   vacuum:{icon:"🌀",name:"吸頭機",purpose:"吸走碎髮，決定乾淨度"}
