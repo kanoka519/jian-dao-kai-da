@@ -244,7 +244,7 @@ details.receiptDetails summary{cursor:pointer;font-weight:900;font-size:14px;pad
     </div><!-- /hudStack -->
     <div id="fightTip">🥊 用左邊搖桿走位，右邊按鈕攻擊，把客人打到投降！每位客人招式都不同，絕招有橫額預警，要走位避開。<small>電腦：WASD 移動 · J 剪 · K 旋 · U 挑 · L 擋 · 空白鍵噴霧必殺</small></div>
     <div id="fightHud">
-      <div class="hpRow"><span>💈 你</span><div class="hpBar"><i id="hpMe" style="width:100%"></i></div><span id="hpMeNum">100</span></div>
+      <div class="hpRow"><span>💈 你</span><div class="hpBar"><i id="hpMe" style="width:100%"></i></div><span id="hpMeNum">200</span></div>
       <div class="hpRow"><span id="foeName">😡 客人</span><div class="hpBar foe"><i id="hpFoe" style="width:100%"></i></div><span id="hpFoeNum">100</span></div>
       <div id="sprayMeter">定型噴霧必殺：蓄力中…</div>
       <div class="hairRow"><span>客人頭髮</span><div class="hairBar"><i id="hairFoe" style="width:100%"></i></div><span id="hairFoeNum">88</span><span style="margin-left:8px">你的頭髮</span><div class="hairBar me"><i id="hairMe" style="width:100%"></i></div><span id="hairMeNum">56</span></div>
@@ -318,9 +318,9 @@ details.receiptDetails summary{cursor:pointer;font-weight:900;font-size:14px;pad
 var ZONES=[{id:"fringe",name:"瀏海"},{id:"top",name:"頭頂"},{id:"left",name:"左鬢"},{id:"right",name:"右鬢"},{id:"back",name:"後腦"}];
 var ZONE_NAME={}; ZONES.forEach(function(z){ZONE_NAME[z.id]=z.name;});
 var CUSTOMERS=[
- {id:"ajie",name:"阿傑",age:22,job:"大四學生",diff:1,price:100,styleName:"清爽男大短髮",ask:"修一點便好，不要剪到我認不出自己。",skin:0xf2c89b,shirt:0x4a7dd4,pants:0x33415e,hairColor:0x232022,hair:{topW:0.20,fringeW:0.19,sideW:0.18,fluff:1,topLen:0.38,fringeLen:0.5,sideLen:0.9},start:{fringe:5.2,top:6.0,left:4.6,right:4.6,back:5.0},target:{fringe:2.0,top:3.0,left:1.2,right:1.2,back:1.5},fight:{style:"ajie",hp:68,speed:1.65,projColor:0x8a5a33,projName:"膠凳",ultName:"膠凳飛擲",moves:"連環快拳・飛身膝撞・絕招：膠凳飛擲"},lines:{good:"可以可以，洗一洗應該就……可以了。",mid:"嗯……與我想像的有一點出入。",bad:"你……你對我的頭做了甚麼？！",fightStart:"我明天要拍畢業照的！與你拼了！",escape:"我不打了！我要回家，也要保住剩下的頭髮！"},quips:["右鬢角還很長，像一條 Wi-Fi 天線。","瀏海這個弧度，是在致敬海浪嗎？","後腦那塊凸起，是留下來裝腦的嗎？"]},
- {id:"meihua",name:"美華姨",age:56,job:"菜攤老闆",diff:2,price:100,styleName:"清涼蓬蓬短髮",ask:"剪清涼一點，回去賣菜不要讓頭感到悶熱。",skin:0xe8b184,shirt:0xd94f70,pants:0x5e3348,hairColor:0x4a3a30,hair:{topW:0.21,fringeW:0.22,sideW:0.20,bun:true,grey:0.35,greyColor:0x9a958c,sweep:0.55,curl:1,fluff:0.85,topLen:0.36,fringeLen:0.48,sideLen:0.95},start:{fringe:6.5,top:7.5,left:6.0,right:6.0,back:6.8},target:{fringe:3.5,top:4.5,left:3.0,right:3.0,back:3.5},fight:{style:"meihua",hp:92,speed:0.92,projColor:0xff8ab0,projName:"拖鞋",ultName:"拖鞋飛擲",moves:"手袋旋風・買餸籃飛彈・絕招：拖鞋飛擲"},lines:{good:"有水準！一百元有三百元的樣子！",mid:"嗯……回去多照幾次鏡子再說。",bad:"我賣了三十年菜，從未試過如此丟臉！",fightStart:"我的手袋打人很痛的！受死吧！",escape:"不打了不打了！我要去菜市場，頭髮也不要了！"},quips:["左邊蓬鬆、右邊塌下，你是否分開兩天剪的？","頭頂那撮翹起，連菜也會笑我的。","後腦薄得透光，轉身時客人以為在下雨。"]},
- {id:"guanyu",name:"冠宇",age:19,job:"明天入伍",diff:2,price:100,styleName:"標準三分頭",ask:"明天入伍，剪得最均勻便好，不要有凸出的地方。",skin:0xf5cf9f,shirt:0x5da85f,pants:0x3d4a35,hairColor:0x1f1a14,hair:{topW:0.21,fringeW:0.23,sideW:0.19,thick:true,fluff:0.45,topLen:0.34,fringeLen:0.58,sideLen:0.85},start:{fringe:5.0,top:5.6,left:4.4,right:4.4,back:4.8},target:{fringe:0.9,top:0.9,left:0.9,right:0.9,back:0.9},fight:{style:"guanyu",hp:74,speed:1.24,projColor:0xd9c27a,projName:"直尺",ultName:"直尺連刺",moves:"書包迴旋・橡筋彈射・絕招：直尺連刺"},lines:{good:"就是這種感覺！班長應該不會責罵我。",mid:"班長……會不會叫我重剪……",bad:"我可以延遲入伍嗎？延到它長回來……",fightStart:"我的頭都沒有了，沒有甚麼好輸的了！衝呀！",escape:"報告班長，我先撤退！這間店太危險了！"},quips:["全連只有我一個被要求戴着帽子睡覺。","這個頭，太陽曬下來會反光照到旁邊的人。","凸出的那塊不剪走，在操場跑步會失去平衡的。"]}
+ {id:"ajie",name:"阿傑",age:22,job:"大四學生",diff:1,price:100,styleName:"清爽男大短髮",ask:"修一點便好，不要剪到我認不出自己。",skin:0xf2c89b,shirt:0x4a7dd4,pants:0x33415e,hairColor:0x232022,hair:{topW:0.20,fringeW:0.19,sideW:0.18,fluff:1,topLen:0.38,fringeLen:0.5,sideLen:0.9},start:{fringe:5.2,top:6.0,left:4.6,right:4.6,back:5.0},target:{fringe:2.0,top:3.0,left:1.2,right:1.2,back:1.5},fight:{style:"ajie",hp:136,speed:1.65,projColor:0x8a5a33,projName:"膠凳",ultName:"膠凳飛擲",moves:"連環快拳・飛身膝撞・絕招：膠凳飛擲"},lines:{good:"可以可以，洗一洗應該就……可以了。",mid:"嗯……與我想像的有一點出入。",bad:"你……你對我的頭做了甚麼？！",fightStart:"我明天要拍畢業照的！與你拼了！",escape:"我不打了！我要回家，也要保住剩下的頭髮！"},quips:["右鬢角還很長，像一條 Wi-Fi 天線。","瀏海這個弧度，是在致敬海浪嗎？","後腦那塊凸起，是留下來裝腦的嗎？"]},
+ {id:"meihua",name:"美華姨",age:56,job:"菜攤老闆",diff:2,price:100,styleName:"清涼蓬蓬短髮",ask:"剪清涼一點，回去賣菜不要讓頭感到悶熱。",skin:0xe8b184,shirt:0xd94f70,pants:0x5e3348,hairColor:0x4a3a30,hair:{topW:0.21,fringeW:0.22,sideW:0.20,bun:true,grey:0.35,greyColor:0x9a958c,sweep:0.55,curl:1,fluff:0.85,topLen:0.36,fringeLen:0.48,sideLen:0.95},start:{fringe:6.5,top:7.5,left:6.0,right:6.0,back:6.8},target:{fringe:3.5,top:4.5,left:3.0,right:3.0,back:3.5},fight:{style:"meihua",hp:184,speed:0.92,projColor:0xff8ab0,projName:"拖鞋",ultName:"拖鞋飛擲",moves:"手袋旋風・買餸籃飛彈・絕招：拖鞋飛擲"},lines:{good:"有水準！一百元有三百元的樣子！",mid:"嗯……回去多照幾次鏡子再說。",bad:"我賣了三十年菜，從未試過如此丟臉！",fightStart:"我的手袋打人很痛的！受死吧！",escape:"不打了不打了！我要去菜市場，頭髮也不要了！"},quips:["左邊蓬鬆、右邊塌下，你是否分開兩天剪的？","頭頂那撮翹起，連菜也會笑我的。","後腦薄得透光，轉身時客人以為在下雨。"]},
+ {id:"guanyu",name:"冠宇",age:19,job:"明天入伍",diff:2,price:100,styleName:"標準三分頭",ask:"明天入伍，剪得最均勻便好，不要有凸出的地方。",skin:0xf5cf9f,shirt:0x5da85f,pants:0x3d4a35,hairColor:0x1f1a14,hair:{topW:0.21,fringeW:0.23,sideW:0.19,thick:true,fluff:0.45,topLen:0.34,fringeLen:0.58,sideLen:0.85},start:{fringe:5.0,top:5.6,left:4.4,right:4.4,back:4.8},target:{fringe:0.9,top:0.9,left:0.9,right:0.9,back:0.9},fight:{style:"guanyu",hp:148,speed:1.24,projColor:0xd9c27a,projName:"直尺",ultName:"直尺連刺",moves:"書包迴旋・橡筋彈射・絕招：直尺連刺"},lines:{good:"就是這種感覺！班長應該不會責罵我。",mid:"班長……會不會叫我重剪……",bad:"我可以延遲入伍嗎？延到它長回來……",fightStart:"我的頭都沒有了，沒有甚麼好輸的了！衝呀！",escape:"報告班長，我先撤退！這間店太危險了！"},quips:["全連只有我一個被要求戴着帽子睡覺。","這個頭，太陽曬下來會反光照到旁邊的人。","凸出的那塊不剪走，在操場跑步會失去平衡的。"]}
 ];
 var GUARDS=[0.6,0.9,1.2,2.0,3.0];
 /* ================= M2 · AUDIO ================= */
@@ -1192,7 +1192,7 @@ var ScoreEngine=(function(){
 /* ================= M7 · FIGHT 格鬥引擎（浮誇喜劇版 v2：甩髮／逃跑追逐／路人） ================= */
 var FightEngine=(function(){
  var active=false, player=null, foe=null, foeCfg=null;
- var pHP=100, fHP=100, spray=0, blockT=0, blockStart=0, dashCD=0, atkCD=0, foeAtkCD=1.2, cryT=0, cryCD=5, slipper=null, slipperState="ready";
+ var P_MAX_HP=200, pHP=P_MAX_HP, fHP=100, spray=0, blockT=0, blockStart=0, dashCD=0, atkCD=0, foeAtkCD=1.2, cryT=0, cryCD=5, slipper=null, slipperState="ready";
  var keys={}, projectiles=[], npcProjectiles=[], joyX=0, joyZ=0, joyMag=0, joyPointerId=null, shameBuff=1, over=false, resultCb=null;
  var barberHome=null, fightT=0, hitStop=0, camShake=0, camZoomT=0, camZoomTarget=null;
  /* 穩定鏡頭：平滑阻尼跟隨的目前位置／視點（每幀 lerp 追蹤目標，永不瞬移跳切） */
@@ -1503,7 +1503,7 @@ var FightEngine=(function(){
   var score=G.score?G.score.total:40;
   shameBuff=1+(100-score)/500; /* 恥辱加成封頂 ×1.2，輕鬆搞笑為主 */
   active=true; over=false; resultCb=cb;
-  pHP=100; fHP=foeCfg.hp; spray=20; blockT=0; dashCD=0; atkCD=0; foeAtkCD=2.2; cryT=0; cryCD=5; projectiles=[]; npcProjectiles=[]; slipper=null; slipperState="ready"; ultCD=(foeCfg.style==="ajie"?6:foeCfg.style==="meihua"?7.5:6.5); vulnT=0; foeSlowT=0; ultBusy=false; kneeBusy=false;
+  pHP=P_MAX_HP; fHP=foeCfg.hp; spray=20; blockT=0; dashCD=0; atkCD=0; foeAtkCD=2.2; cryT=0; cryCD=5; projectiles=[]; npcProjectiles=[]; slipper=null; slipperState="ready"; ultCD=(foeCfg.style==="ajie"?6:foeCfg.style==="meihua"?7.5:6.5); vulnT=0; foeSlowT=0; ultBusy=false; kneeBusy=false;
   fightT=0; hitStop=0; camShake=0; camZoomT=0; camZoomTarget=null; camSmoothPos=null; camSmoothLook=null; combo=0; comboTimer=0; comboStep=0; comboWindow=0; particles=[]; hairDebris=[]; pState="idle"; fState="idle"; pStateT=0; fStateT=0; pVY=0; fVY=0; pSpin=0; fSpin=0; pInvuln=0;
   escapeTriggered=false; escaping=false; escapeTimer=0; foePassedDoor=false; escapePending=false; baldDone=false; npcHitCount=0;
   player=Scene3D.getBarberGroup(); barberHome=player.position.clone();
@@ -1526,7 +1526,7 @@ var FightEngine=(function(){
   syncBars();
  }
  function syncBars(){
-  document.getElementById("hpMe").style.width=clamp(pHP,0,100)+"%";
+  document.getElementById("hpMe").style.width=clamp(pHP/P_MAX_HP*100,0,100)+"%";
   document.getElementById("hpMeNum").textContent=Math.max(0,Math.ceil(pHP));
   document.getElementById("hpFoe").style.width=clamp(fHP/foeCfg.hp*100,0,100)+"%";
   document.getElementById("hpFoeNum").textContent=Math.max(0,Math.ceil(fHP));
