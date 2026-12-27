@@ -92,6 +92,16 @@ table.help td:first-child{font-weight:900;white-space:nowrap;width:92px}
 #comboLab small{display:block;font-size:12px;color:#fff;letter-spacing:.15em}
 #fightBanner{position:absolute;left:50%;top:38%;transform:translate(-50%,-50%) scale(.7);z-index:12;font-size:clamp(34px,8vw,72px);font-weight:1000;color:#ffe14d;text-shadow:0 4px 0 #c1271a,0 0 30px rgba(255,120,0,.9);opacity:0;pointer-events:none;white-space:nowrap}
 #fightBanner.pop{animation:bannerPop .9s ease-out forwards}
+#ultBanner{position:absolute;left:50%;top:19%;transform:translateX(-50%) scale(.85);z-index:16;width:min(620px,94vw);background:rgba(90,10,0,.94);color:#fff;border:3.5px solid #ffe14d;border-radius:16px;padding:12px 16px 10px;text-align:center;opacity:0;pointer-events:none;box-shadow:0 14px 36px rgba(0,0,0,.55)}
+#ultBanner.show{opacity:1;transform:translateX(-50%) scale(1);transition:all .18s ease-out;animation:ultPulse .5s ease-in-out infinite alternate}
+@keyframes ultPulse{from{box-shadow:0 0 0 0 rgba(255,225,77,.0),0 14px 36px rgba(0,0,0,.55)}to{box-shadow:0 0 0 6px rgba(255,225,77,.35),0 14px 36px rgba(0,0,0,.55)}}
+#ultTitle{font-size:clamp(24px,6vw,38px);font-weight:1000;color:#ffe14d;text-shadow:0 3px 0 #7a0d00;line-height:1.15}
+#ultSub{font-size:clamp(13px,3.4vw,16px);font-weight:800;line-height:1.5;margin-top:4px}
+#faceSlipper{position:absolute;left:50%;top:44%;transform:translate(-50%,-50%) rotate(-14deg);z-index:15;width:min(340px,72vw);height:190px;background:radial-gradient(ellipse at center,rgba(255,138,176,.96) 0 42%,rgba(255,138,176,.88) 58%,transparent 72%);display:none;align-items:center;justify-content:center;flex-direction:column;color:#4a1025;pointer-events:none;text-align:center}
+#faceSlipper.show{display:flex}
+#faceSlipper .slip{font-size:74px;line-height:1;filter:drop-shadow(0 6px 8px rgba(0,0,0,.35))}
+#faceSlipper .cap{font-weight:1000;font-size:17px;background:#fff;border-radius:99px;padding:3px 12px;margin-top:2px;box-shadow:0 4px 12px rgba(0,0,0,.3)}
+@media (prefers-reduced-motion: reduce){#ultBanner.show{animation:none}}
 @keyframes bannerPop{0%{opacity:0;transform:translate(-50%,-50%) scale(.5) rotate(-6deg)}25%{opacity:1;transform:translate(-50%,-50%) scale(1.15) rotate(2deg)}70%{opacity:1}100%{opacity:0;transform:translate(-50%,-60%) scale(1)}}
 .fxFloat{position:absolute;z-index:14;pointer-events:none;font-weight:1000;font-size:17px;color:#fff;text-shadow:0 2px 0 #000,0 0 12px rgba(0,0,0,.4);animation:fxUp .95s ease-out forwards;white-space:nowrap;transform:translateX(-50%)}
 .fxFloat.good{color:#8dff9a}.fxFloat.info{color:#9adcff}.fxFloat.warn{color:#ffd166}.fxFloat.bad{color:#ff8a7a}
@@ -232,7 +242,7 @@ details.receiptDetails summary{cursor:pointer;font-weight:900;font-size:14px;pad
     </div>
     <div id="guideBanner"><div class="gstep" id="guideStepLab">新手引導</div><div id="guideText"></div><div id="guideSub"></div><button id="skipGuideBtn" type="button">跳過引導 ✕</button></div>
     </div><!-- /hudStack -->
-    <div id="fightTip">🥊 用左邊搖桿走位，右邊按鈕攻擊，把客人打到投降！<small>電腦：WASD 移動 · J 剪 · K 旋 · U 挑 · L 擋 · 空白鍵噴霧必殺</small></div>
+    <div id="fightTip">🥊 用左邊搖桿走位，右邊按鈕攻擊，把客人打到投降！每位客人招式都不同，絕招有橫額預警，要走位避開。<small>電腦：WASD 移動 · J 剪 · K 旋 · U 挑 · L 擋 · 空白鍵噴霧必殺</small></div>
     <div id="fightHud">
       <div class="hpRow"><span>💈 你</span><div class="hpBar"><i id="hpMe" style="width:100%"></i></div><span id="hpMeNum">100</span></div>
       <div class="hpRow"><span id="foeName">😡 客人</span><div class="hpBar foe"><i id="hpFoe" style="width:100%"></i></div><span id="hpFoeNum">100</span></div>
@@ -242,6 +252,8 @@ details.receiptDetails summary{cursor:pointer;font-weight:900;font-size:14px;pad
     </div>
     <div id="tooltip"></div>
     <div id="hitFlash"></div><div id="comboLab">0<small>連擊 COMBO</small></div><div id="fightBanner"></div>
+    <div id="ultBanner"><div id="ultTitle">絕招</div><div id="ultSub"></div></div>
+    <div id="faceSlipper"><div class="slip">🩴</div><div class="cap">拖鞋黏在臉上了！視線受阻！</div></div>
     <div id="holeFlash"></div>
     <div id="strokeWarn">⚠️ 再剪就穿洞了！先放手<small id="strokeWarnSub">放開手，再重新按下去剪，才可以繼續剪低這一區</small></div>
     <div id="disasterBanner"><div id="disasterTitle">⚠️ 剪出大洞了！</div><div id="disasterSub"></div><div id="disasterQuote"></div></div>
@@ -269,6 +281,7 @@ details.receiptDetails summary{cursor:pointer;font-weight:900;font-size:14px;pad
         <tr><td>客人逃跑</td><td>客人血量跌至四成或以下時會大喊逃跑（跌穿門檻的一擊不會直接要他的命，必定先觸發逃跑），衝出店門跑到街上。用搖桿／WASD 追出去繼續打：在街上打倒他算追捕成功；讓他跑到街道盡頭或拖完逃跑時間，他便逃走成功，不付款並輕扣名聲。</td></tr>
         <tr><td>路人</td><td>街上與店內有路人圍觀，攻擊可以誤中他們：帽子飛起、跌坐、尖叫逃跑，個別路人會擲回雨傘或報紙。誤傷路人只會輕扣名聲，不會得分，請手下留情。</td></tr>
         <tr><td>開打時</td><td>電腦：WASD 移動 · J 剪刀三連刺（連按出連招）· K 旋風梳（範圍重擊）· U 挑飛擊（易擊倒）· L 毛巾格擋（準時格擋可完美反彈）· Shift 閃避 · 空白鍵 噴霧必殺<br/>手機：左下角<b>虛擬搖桿</b>移動，右下角按鈕出招：剪＝連刺、旋＝旋風、挑＝挑飛、擋、閃、噴</td></tr>
+        <tr><td>客人招式</td><td><b>阿傑（熱血・快）</b>：連環快拳（快而低傷）、飛身膝撞（落地硬直可反擊）、絕招「膠凳飛擲」。<b>美華姨（師奶・慢而大範圍）</b>：手袋旋風、買餸籃飛彈（雞蛋／橙拋物線，落地有蛋漬）、絕招「拖鞋飛擲」（黏臉遮視線，之後她單腳跳、變慢）。<b>冠宇（學生・中速）</b>：書包迴旋（大範圍但慢）、橡筋彈射（低傷擊退）、絕招「直尺連刺」（邊刺邊後退）。絕招出現時有大字橫額與蓄力預警，傷害低、容易避開。</td></tr>
       </table>
       <p style="color:var(--muted);font-size:13px">小提示：先梳順、再噴濕才剪最準確（未梳順的髮束剪時很容易滑手多剪）；收尾要用吹風機定型解除整齊上限，再用吸頭機吸走碎髮，否則「乾淨」分數會封頂；客人會突然動一動，手震時那一刀很容易滑到旁邊一塊。</p>
       </details>
@@ -305,9 +318,9 @@ details.receiptDetails summary{cursor:pointer;font-weight:900;font-size:14px;pad
 var ZONES=[{id:"fringe",name:"瀏海"},{id:"top",name:"頭頂"},{id:"left",name:"左鬢"},{id:"right",name:"右鬢"},{id:"back",name:"後腦"}];
 var ZONE_NAME={}; ZONES.forEach(function(z){ZONE_NAME[z.id]=z.name;});
 var CUSTOMERS=[
- {id:"ajie",name:"阿傑",age:22,job:"大四學生",diff:1,price:100,styleName:"清爽男大短髮",ask:"修一點便好，不要剪到我認不出自己。",skin:0xf2c89b,shirt:0x4a7dd4,pants:0x33415e,hairColor:0x232022,hair:{topW:0.20,fringeW:0.19,sideW:0.18,fluff:1,topLen:0.38,fringeLen:0.5,sideLen:0.9},start:{fringe:5.2,top:6.0,left:4.6,right:4.6,back:5.0},target:{fringe:2.0,top:3.0,left:1.2,right:1.2,back:1.5},fight:{style:"student",hp:65,speed:1.3,projColor:0xd94f3d,projName:"課本"},lines:{good:"可以可以，洗一洗應該就……可以了。",mid:"嗯……與我想像的有一點出入。",bad:"你……你對我的頭做了甚麼？！",fightStart:"我明天要拍畢業照的！與你拼了！",escape:"我不打了！我要回家，也要保住剩下的頭髮！"},quips:["右鬢角還很長，像一條 Wi-Fi 天線。","瀏海這個弧度，是在致敬海浪嗎？","後腦那塊凸起，是留下來裝腦的嗎？"]},
- {id:"meihua",name:"美華姨",age:56,job:"菜攤老闆",diff:2,price:100,styleName:"清涼蓬蓬短髮",ask:"剪清涼一點，回去賣菜不要讓頭感到悶熱。",skin:0xe8b184,shirt:0xd94f70,pants:0x5e3348,hairColor:0x4a3a30,hair:{topW:0.21,fringeW:0.22,sideW:0.20,bun:true,grey:0.35,greyColor:0x9a958c,sweep:0.55,curl:1,fluff:0.85,topLen:0.36,fringeLen:0.48,sideLen:0.95},start:{fringe:6.5,top:7.5,left:6.0,right:6.0,back:6.8},target:{fringe:3.5,top:4.5,left:3.0,right:3.0,back:3.5},fight:{style:"auntie",hp:88,speed:1.15,projColor:0xff8ab0,projName:"拖鞋"},lines:{good:"有水準！一百元有三百元的樣子！",mid:"嗯……回去多照幾次鏡子再說。",bad:"我賣了三十年菜，從未試過如此丟臉！",fightStart:"我的手袋打人很痛的！受死吧！",escape:"不打了不打了！我要去菜市場，頭髮也不要了！"},quips:["左邊蓬鬆、右邊塌下，你是否分開兩天剪的？","頭頂那撮翹起，連菜也會笑我的。","後腦薄得透光，轉身時客人以為在下雨。"]},
- {id:"guanyu",name:"冠宇",age:19,job:"明天入伍",diff:2,price:100,styleName:"標準三分頭",ask:"明天入伍，剪得最均勻便好，不要有凸出的地方。",skin:0xf5cf9f,shirt:0x5da85f,pants:0x3d4a35,hairColor:0x1f1a14,hair:{topW:0.21,fringeW:0.23,sideW:0.19,thick:true,fluff:0.45,topLen:0.34,fringeLen:0.58,sideLen:0.85},start:{fringe:5.0,top:5.6,left:4.4,right:4.4,back:4.8},target:{fringe:0.9,top:0.9,left:0.9,right:0.9,back:0.9},fight:{style:"recruit",hp:72,speed:1.4,projColor:0x8a94a6,projName:"軍帽"},lines:{good:"就是這種感覺！班長應該不會責罵我。",mid:"班長……會不會叫我重剪……",bad:"我可以延遲入伍嗎？延到它長回來……",fightStart:"我的頭都沒有了，沒有甚麼好輸的了！衝呀！",escape:"報告班長，我先撤退！這間店太危險了！"},quips:["全連只有我一個被要求戴着帽子睡覺。","這個頭，太陽曬下來會反光照到旁邊的人。","凸出的那塊不剪走，在操場跑步會失去平衡的。"]}
+ {id:"ajie",name:"阿傑",age:22,job:"大四學生",diff:1,price:100,styleName:"清爽男大短髮",ask:"修一點便好，不要剪到我認不出自己。",skin:0xf2c89b,shirt:0x4a7dd4,pants:0x33415e,hairColor:0x232022,hair:{topW:0.20,fringeW:0.19,sideW:0.18,fluff:1,topLen:0.38,fringeLen:0.5,sideLen:0.9},start:{fringe:5.2,top:6.0,left:4.6,right:4.6,back:5.0},target:{fringe:2.0,top:3.0,left:1.2,right:1.2,back:1.5},fight:{style:"ajie",hp:68,speed:1.65,projColor:0x8a5a33,projName:"膠凳",ultName:"膠凳飛擲",moves:"連環快拳・飛身膝撞・絕招：膠凳飛擲"},lines:{good:"可以可以，洗一洗應該就……可以了。",mid:"嗯……與我想像的有一點出入。",bad:"你……你對我的頭做了甚麼？！",fightStart:"我明天要拍畢業照的！與你拼了！",escape:"我不打了！我要回家，也要保住剩下的頭髮！"},quips:["右鬢角還很長，像一條 Wi-Fi 天線。","瀏海這個弧度，是在致敬海浪嗎？","後腦那塊凸起，是留下來裝腦的嗎？"]},
+ {id:"meihua",name:"美華姨",age:56,job:"菜攤老闆",diff:2,price:100,styleName:"清涼蓬蓬短髮",ask:"剪清涼一點，回去賣菜不要讓頭感到悶熱。",skin:0xe8b184,shirt:0xd94f70,pants:0x5e3348,hairColor:0x4a3a30,hair:{topW:0.21,fringeW:0.22,sideW:0.20,bun:true,grey:0.35,greyColor:0x9a958c,sweep:0.55,curl:1,fluff:0.85,topLen:0.36,fringeLen:0.48,sideLen:0.95},start:{fringe:6.5,top:7.5,left:6.0,right:6.0,back:6.8},target:{fringe:3.5,top:4.5,left:3.0,right:3.0,back:3.5},fight:{style:"meihua",hp:92,speed:0.92,projColor:0xff8ab0,projName:"拖鞋",ultName:"拖鞋飛擲",moves:"手袋旋風・買餸籃飛彈・絕招：拖鞋飛擲"},lines:{good:"有水準！一百元有三百元的樣子！",mid:"嗯……回去多照幾次鏡子再說。",bad:"我賣了三十年菜，從未試過如此丟臉！",fightStart:"我的手袋打人很痛的！受死吧！",escape:"不打了不打了！我要去菜市場，頭髮也不要了！"},quips:["左邊蓬鬆、右邊塌下，你是否分開兩天剪的？","頭頂那撮翹起，連菜也會笑我的。","後腦薄得透光，轉身時客人以為在下雨。"]},
+ {id:"guanyu",name:"冠宇",age:19,job:"明天入伍",diff:2,price:100,styleName:"標準三分頭",ask:"明天入伍，剪得最均勻便好，不要有凸出的地方。",skin:0xf5cf9f,shirt:0x5da85f,pants:0x3d4a35,hairColor:0x1f1a14,hair:{topW:0.21,fringeW:0.23,sideW:0.19,thick:true,fluff:0.45,topLen:0.34,fringeLen:0.58,sideLen:0.85},start:{fringe:5.0,top:5.6,left:4.4,right:4.4,back:4.8},target:{fringe:0.9,top:0.9,left:0.9,right:0.9,back:0.9},fight:{style:"guanyu",hp:74,speed:1.24,projColor:0xd9c27a,projName:"直尺",ultName:"直尺連刺",moves:"書包迴旋・橡筋彈射・絕招：直尺連刺"},lines:{good:"就是這種感覺！班長應該不會責罵我。",mid:"班長……會不會叫我重剪……",bad:"我可以延遲入伍嗎？延到它長回來……",fightStart:"我的頭都沒有了，沒有甚麼好輸的了！衝呀！",escape:"報告班長，我先撤退！這間店太危險了！"},quips:["全連只有我一個被要求戴着帽子睡覺。","這個頭，太陽曬下來會反光照到旁邊的人。","凸出的那塊不剪走，在操場跑步會失去平衡的。"]}
 ];
 var GUARDS=[0.6,0.9,1.2,2.0,3.0];
 /* ================= M2 · AUDIO ================= */
@@ -1188,6 +1201,7 @@ var FightEngine=(function(){
  var pState="idle", pStateT=0, pAtkType="", pVel={x:0,z:0}, pVY=0, pSpin=0, pInvuln=0;
  var fState="idle", fStateT=0, fAtkType="", fVel={x:0,z:0}, fVY=0, fSpin=0, fCharge=0;
  var particles=[], envProps=[], starMeshes=[], hairDebris=[], npcs=[], npcHitCount=0;
+ var ultCD=7, vulnT=0, foeSlowT=0, ultBusy=false, kneeBusy=false;
  /* 逃跑追逐 */
  var escapeTriggered=false, escaping=false, escapeTimer=0, ESCAPE_TIME=22, foePassedDoor=false, escapePending=false;
  /* 甩髮 */
@@ -1204,9 +1218,31 @@ var FightEngine=(function(){
  function clampFig(fig){ var b=bounds(); /* 逃跑中的客人可用街道界限 */ if(escaping&&fig===foe){ var s=street(); fig.position.x=clamp(fig.position.x,s.minX-0.6,s.maxX+0.6); fig.position.z=clamp(fig.position.z,s.minZ,s.maxZ+1.2); return; } fig.position.x=clamp(fig.position.x,b.minX-0.2,b.maxX+0.2); fig.position.z=clamp(fig.position.z,b.minZ-0.2,b.maxZ+0.2); }
  function foeDmgMult(){ var lost=foeHairTotal? (foeHairTotal-foeHair.length)/foeHairTotal:0; return Math.min(1.2, shameBuff + lost*0.1); }
  function resetJoy(){ joyX=0; joyZ=0; joyMag=0; joyPointerId=null; var mp=document.getElementById("movePad"); if(mp) mp.classList.remove("active"); var kb=document.getElementById("joyKnob"); if(kb) kb.style.transform="translate(0px,0px)"; }
- function makeProjectile(color,x,y,z,vx,vz,big){
-  var m=new THREE.Mesh(new THREE.BoxGeometry(big?0.42:0.26,big?0.3:0.2,big?0.42:0.26), Scene3D.mat(color));
-  m.position.set(x,y,z); Scene3D.getScene().add(m); projectiles.push({mesh:m,vx:vx,vz:vz,life:3}); return m;
+ function makeProjectile(color,x,y,z,vx,vz,big,kind,vy,dmg){
+  var geo;
+  if(kind==="egg"||kind==="orange"){ geo=new THREE.SphereGeometry(kind==="orange"?0.19:0.15,10,8); }
+  else if(kind==="stool"){ geo=new THREE.BoxGeometry(0.58,0.5,0.58); }
+  else if(kind==="rubber"){ geo=new THREE.BoxGeometry(0.34,0.07,0.07); }
+  else if(kind==="ruler"){ geo=new THREE.BoxGeometry(0.08,0.05,0.55); }
+  else { geo=new THREE.BoxGeometry(big?0.42:0.26,big?0.3:0.2,big?0.42:0.26); }
+  var m=new THREE.Mesh(geo, Scene3D.mat(color));
+  m.position.set(x,y,z); Scene3D.getScene().add(m); projectiles.push({mesh:m,vx:vx,vz:vz,life:kind==="stool"?2.6:3.2,vy:(vy||0),hasGravity:!!vy,kind:kind||"",dmg:(dmg!=null?dmg:4)}); return m;
+ }
+ function showUlt(title,sub){
+  var b=document.getElementById("ultBanner"); if(!b) return;
+  var ti=document.getElementById("ultTitle"), su=document.getElementById("ultSub");
+  if(ti) ti.textContent=title; if(su) su.textContent=sub||"";
+  b.classList.add("show");
+  setTimeout(function(){ b.classList.remove("show"); },1750);
+ }
+ function showFaceSlipper(){
+  var f=document.getElementById("faceSlipper"); if(!f) return;
+  f.classList.add("show");
+  setTimeout(function(){ f.classList.remove("show"); },1700);
+ }
+ function eggSplat(x,z,isOrange){
+  spawnParticles(x,0.25,z,isOrange?0xff8c1a:0xffe14d,10,1.6,true);
+  spawnParticles(x,0.2,z,isOrange?0xffb35c:0xffffff,7,1.2,true);
  }
  function banner(txt){ var b=document.getElementById("fightBanner"); if(!b) return; b.textContent=txt; b.classList.remove("pop"); void b.offsetWidth; b.classList.add("pop"); }
  function showDmg(fig,dmg,kind,label){
@@ -1467,7 +1503,7 @@ var FightEngine=(function(){
   var score=G.score?G.score.total:40;
   shameBuff=1+(100-score)/500; /* 恥辱加成封頂 ×1.2，輕鬆搞笑為主 */
   active=true; over=false; resultCb=cb;
-  pHP=100; fHP=foeCfg.hp; spray=20; blockT=0; dashCD=0; atkCD=0; foeAtkCD=2.2; cryT=0; cryCD=4; projectiles=[]; npcProjectiles=[]; slipper=null; slipperState="ready";
+  pHP=100; fHP=foeCfg.hp; spray=20; blockT=0; dashCD=0; atkCD=0; foeAtkCD=2.2; cryT=0; cryCD=5; projectiles=[]; npcProjectiles=[]; slipper=null; slipperState="ready"; ultCD=(foeCfg.style==="ajie"?6:foeCfg.style==="meihua"?7.5:6.5); vulnT=0; foeSlowT=0; ultBusy=false; kneeBusy=false;
   fightT=0; hitStop=0; camShake=0; camZoomT=0; camZoomTarget=null; camSmoothPos=null; camSmoothLook=null; combo=0; comboTimer=0; comboStep=0; comboWindow=0; particles=[]; hairDebris=[]; pState="idle"; fState="idle"; pStateT=0; fStateT=0; pVY=0; fVY=0; pSpin=0; fSpin=0; pInvuln=0;
   escapeTriggered=false; escaping=false; escapeTimer=0; foePassedDoor=false; escapePending=false; baldDone=false; npcHitCount=0;
   player=Scene3D.getBarberGroup(); barberHome=player.position.clone();
@@ -1486,7 +1522,7 @@ var FightEngine=(function(){
   banner("開打！");
   if(typeof UI!=="undefined"&&UI.clearGuideFx) UI.clearGuideFx();
   var ftip=document.getElementById("fightTip"); if(ftip){ ftip.style.display="block"; setTimeout(function(){ ftip.style.display="none"; },4600); }
-  UI.toast("開打！"+cust.name+" 招式："+(foeCfg.style==="student"?"連環擲書與書包重擊":foeCfg.style==="auntie"?"手袋旋風＋拖鞋（拾起可以擲回去）":"衝鋒撲擊＋哭喊破綻"));
+  UI.toast("開打！"+cust.name+" 招式："+(foeCfg.moves||""));
   syncBars();
  }
  function syncBars(){
@@ -1519,6 +1555,8 @@ var FightEngine=(function(){
   document.getElementById("movePad").style.display="none";
   document.getElementById("comboLab").style.display="none";
   var ft2=document.getElementById("fightTip"); if(ft2) ft2.style.display="none";
+  var ub=document.getElementById("ultBanner"); if(ub) ub.classList.remove("show");
+  var fs=document.getElementById("faceSlipper"); if(fs) fs.classList.remove("show");
   var el=document.getElementById("escapeLab"); if(el) el.style.display="none";
   if(player&&barberHome){ player.position.copy(barberHome); player.rotation.set(0,-0.7,0); Scene3D.resetPose(player); }
   if(foe){ foe.position.set(0,0.55,0); foe.rotation.set(0,0,0); Scene3D.resetPose(foe); }
@@ -1530,7 +1568,7 @@ var FightEngine=(function(){
   opts=opts||{};
   if(baldDone) return;
   if(fState==="down"||fState==="getup") dmg*=0.6;
-  var mult=(cryT>0)?2:1; dmg*=mult;
+  var mult=(cryT>0)?2:(vulnT>0?1.8:1); dmg*=mult;
   fHP-=dmg; spray=clamp(spray+dmg*1.5,0,100);
   combo++; comboTimer=1.6; hitStop=Math.max(hitStop,opts.heavy?0.11:0.055); camShake=Math.max(camShake,opts.heavy?0.4:0.18); flash();
   AudioFX.hit();
@@ -1545,15 +1583,18 @@ var FightEngine=(function(){
   if(foe.userData.armL){ foe.userData.armL.rotation.x=-2.4; foe.userData.armL.rotation.z=0.9; }
   if(foe.userData.armR){ foe.userData.armR.rotation.x=-2.2; foe.userData.armR.rotation.z=-0.9; }
   if(foe.userData.mouth) foe.userData.mouth.scale.set(1.8,2.6,1);
-  var kb=opts.knock||(opts.heavy?1.4:0.55);
+  var kbBase=opts.knock||(opts.heavy?1.4:0.55);
+  var kbMult= foeCfg&&foeCfg.style==="meihua"?0.55 : foeCfg&&foeCfg.style==="guanyu"?1.3 : foeCfg&&foeCfg.style==="ajie"?0.9 : 1;
+  var kb=kbBase*kbMult;
   fVel.x=dirx*kb*3.2; fVel.z=dirz*kb*3.2;
   var wasEscaping=escaping;
   if(opts.launch){ fVY=4.6; setFoeState("air",1.2); zoomOn(foe,0.9); banner(pick(JUDGE_HEAVY)); triggerEnv(foe.position.x,foe.position.z,2.4,2.6); }
   else if(opts.spin){ fSpin=14; setFoeState("spin",0.85); banner(pick(JUDGE_SPIN)); makeStars(foe); }
   else if(opts.heavy || dmg>=16){ setFoeState("down",1.05); fVY=2.2; zoomOn(foe,1.0); banner(pick(JUDGE_DOWN)); triggerEnv(foe.position.x,foe.position.z,2.8,3); spawnPapers(foe.position.x,1.4,foe.position.z,20); }
-  else setFoeState("hurt",0.38);
+  else setFoeState("hurt", foeCfg&&foeCfg.style==="ajie"?0.22 : foeCfg&&foeCfg.style==="meihua"?0.52 : foeCfg&&foeCfg.style==="guanyu"?0.4 : 0.38);
   foeAtkCD=Math.max(foeAtkCD,opts.heavy?1.6:0.9);
   if(cryT>0) UI.toast("趁其哭喊，破綻大開！雙倍傷害！");
+  else if(vulnT>0) UI.toast("對方落地硬直，破綻大開！傷害提升！");
   checkBald(); if(baldDone){ syncBars(); return; }
   /* 保證逃走：逃走未觸發前，跌穿門檻的一擊不可直接打死客人——血量至少保留 1 點，
      待客人回復 idle（爬起身）後必定先觸發一次逃走追逐；光頭衝擊結算（上方 checkBald）除外 */
@@ -1626,23 +1667,84 @@ var FightEngine=(function(){
  }
  function foeAttack(dt){
   if(escaping) return;
-  foeAtkCD-=dt; if(foeAtkCD>0||cryT>0||fState==="down"||fState==="air"||fState==="spin"||fState==="dizzy"||fState==="getup"||fState==="flee"||fState==="bald") return;
+  foeAtkCD-=dt; if(foeAtkCD>0||cryT>0||ultBusy||kneeBusy||fState==="down"||fState==="air"||fState==="spin"||fState==="dizzy"||fState==="getup"||fState==="flee"||fState==="bald"||fState==="ultCharge"||fState==="spinatk") return;
   var dx=player.position.x-foe.position.x, dz=player.position.z-foe.position.z;
   var dist=Math.sqrt(dx*dx+dz*dz)||1;
-  setFoeState("attack",0.4); fAtkType=foeCfg.style;
-  checkNPCHits(foe,1.6,"foe",false);
-  if(foeCfg.style==="student"){
-   if(dist<1.7 && Math.random()<0.45){ foeAtkCD=1.7; foe.userData.armR.rotation.x=-2.6; setTimeout(function(){ if(active&&!over){ var d2=Math.sqrt(Math.pow(player.position.x-foe.position.x,2)+Math.pow(player.position.z-foe.position.z,2)); if(d2<2.0) playerHit(6,foe.position.x,foe.position.z); } },400); UI.toast("書包重擊！"); }
-   else { foeAtkCD=2.0+Math.random()*0.5; for(var i=0;i<3;i++){ (function(k){ setTimeout(function(){ if(!active||over) return; makeProjectile(foeCfg.projColor,foe.position.x,1.7+k*0.15,foe.position.z,dx/dist*3.9+(Math.random()-0.5),dz/dist*3.9+(Math.random()-0.5),false); },k*180); })(i); } UI.toast("連環擲書！知識如雨點般落下！"); }
-  } else if(foeCfg.style==="auntie"){
-   if(dist<2.0){ foeAtkCD=1.9; setFoeState("spinatk",0.6); fSpin=13; setTimeout(function(){ if(!active||over) return; var d2=Math.sqrt(Math.pow(player.position.x-foe.position.x,2)+Math.pow(player.position.z-foe.position.z,2)); if(d2<2.1) playerHit(7,foe.position.x,foe.position.z); triggerEnv(foe.position.x,foe.position.z,2.0,2.4); checkNPCHits(foe,2.0,"foe",true); },480); UI.toast("手袋旋風！"); }
-   else if(slipperState==="ready"){ foeAtkCD=2.0; slipperState="flying"; slipper=makeProjectile(foeCfg.projColor,foe.position.x,1.4,foe.position.z,dx/dist*4.1,dz/dist*4.1,true); slipper.userData.isSlipper=true; }
-   else foeAtkCD=0.9;
-  } else {
-   if(dist<1.7){ foeAtkCD=1.7; playerHit(6,foe.position.x,foe.position.z); UI.toast("含淚衝鋒命中！"); triggerEnv(foe.position.x,foe.position.z,1.6,1.8); }
-   else if(dist>2.6 && Math.random()<0.6){ foeAtkCD=2.1; fCharge=1; fVel.x=dx/dist*5.5; fVel.z=dz/dist*5.5; setFoeState("charge",0.55); UI.toast("冠宇全速衝鋒——小心他剎不住！"); }
-   else foeAtkCD=0.8;
+  var ux=dx/dist, uz=dz/dist;
+  foe.rotation.y=Math.atan2(dx,dz);
+  /* ===== 絕招觸發：有長時間預警橫額＋蓄力動作，傷害低、易避開 ===== */
+  if(ultCD<=0){
+   ultBusy=true;
+   if(foeCfg.style==="ajie"){
+    ultCD=11+Math.random()*3; foeAtkCD=2.4; setFoeState("ultCharge",1.05);
+    showUlt("絕招：膠凳飛擲","阿傑抄起理髮店的膠凳——立即走位避開！");
+    banner("絕招預警：膠凳飛擲！"); AudioFX.alarm();
+    if(foe.userData.armR) foe.userData.armR.rotation.x=-2.9;
+    setTimeout(function(){ ultBusy=false; if(!active||over||escaping) return; var ddx=player.position.x-foe.position.x, ddz=player.position.z-foe.position.z, dl=Math.sqrt(ddx*ddx+ddz*ddz)||1; var sm=makeProjectile(0x3aa655,foe.position.x,1.35,foe.position.z,ddx/dl*5.0,ddz/dl*5.0,true,"stool",0,8); UI.toast("膠凳飛出了！避開後它會碎裂！"); },1050);
+   } else if(foeCfg.style==="meihua"){
+    ultCD=12+Math.random()*3; foeAtkCD=2.6; setFoeState("ultCharge",1.0);
+    showUlt("絕招：拖鞋飛擲","美華姨脫下拖鞋——擲中會黏在臉上遮擋視線！");
+    banner("絕招預警：拖鞋飛擲！"); AudioFX.alarm();
+    setTimeout(function(){ ultBusy=false; if(!active||over||escaping) return; if(slipperState!=="ready"){ foeAtkCD=1.0; return; } slipperState="flying"; foeSlowT=5; var ddx=player.position.x-foe.position.x, ddz=player.position.z-foe.position.z, dl=Math.sqrt(ddx*ddx+ddz*ddz)||1; slipper=makeProjectile(foeCfg.projColor,foe.position.x,1.4,foe.position.z,ddx/dl*4.6,ddz/dl*4.6,true,"",0,5); slipper.userData.isSlipper=true; slipper.userData.isUltSlipper=true; UI.toast("拖鞋飛出了！美華姨單腳跳住移動，速度變慢！"); },1000);
+   } else {
+    ultCD=11+Math.random()*3; foeAtkCD=2.4; setFoeState("ultCharge",0.9);
+    showUlt("絕招：直尺連刺","冠宇抄起直尺快速連刺，一邊刺一邊後退——追擊或拉開距離！");
+    banner("絕招預警：直尺連刺！"); AudioFX.alarm();
+    setTimeout(function(){ ultBusy=false; if(!active||over||escaping) return; setFoeState("attack",0.9); fAtkType="rulerUlt";
+     for(var k=0;k<6;k++){ (function(kk){ setTimeout(function(){ if(!active||over||escaping) return; foe.position.x-=ux*0.22; foe.position.z-=uz*0.22; clampFig(foe); var d2=Math.sqrt(Math.pow(player.position.x-foe.position.x,2)+Math.pow(player.position.z-foe.position.z,2)); spawnParticles(foe.position.x+ux*0.5,1.3,foe.position.z+uz*0.5,0xd9c27a,3,1.2); if(d2<1.95) playerHit(2,foe.position.x,foe.position.z); if(kk===0) UI.toast("直尺連刺！每下傷害很低，邊刺邊退！"); },kk*150); })(k); }
+    },900);
+   }
+   return;
   }
+  /* ===== 阿傑（熱血型）：節奏快、單下低傷 ===== */
+  if(foeCfg.style==="ajie"){
+   if(dist>=2.3 && dist<=4.4 && Math.random()<0.55){
+    /* 飛身膝撞：助跑＋跳起，落地硬直可反擊 */
+    kneeBusy=true; foeAtkCD=2.0; setFoeState("attack",0.38); fAtkType="ajie";
+    UI.toast("阿傑助跑——飛身膝撞！避開後他落地會有硬直！"); banner("飛身膝撞！");
+    setTimeout(function(){ if(!active||over) { kneeBusy=false; return; } var ddx=player.position.x-foe.position.x, ddz=player.position.z-foe.position.z, dl=Math.sqrt(ddx*ddx+ddz*ddz)||1; fVel.x=ddx/dl*6.2; fVel.z=ddz/dl*6.2; fVY=3.6; setFoeState("air",0.55);
+     setTimeout(function(){ if(!active||over) return; var d2=Math.sqrt(Math.pow(player.position.x-foe.position.x,2)+Math.pow(player.position.z-foe.position.z,2)); if(d2<1.05) playerHit(7,foe.position.x,foe.position.z); },260);
+     setTimeout(function(){ kneeBusy=false; if(!active||over||escaping||baldDone) return; foe.position.y=0; fVY=0; vulnT=1.15; setFoeState("dizzy",1.15); makeStars(foe); banner("落地硬直！趁現在反擊！"); UI.toast("阿傑落地硬直，破綻大開！"); },620);
+    },380);
+    checkNPCHits(foe,1.4,"foe",false); return;
+   }
+   if(dist<1.85){
+    foeAtkCD=1.05+Math.random()*0.3; setFoeState("attack",0.42); fAtkType="ajie";
+    UI.toast("連環快拳！節奏快，但每下傷害很低！");
+    for(var pi=0;pi<3;pi++){ (function(k){ setTimeout(function(){ if(!active||over) return; if(foe.userData.armR) foe.userData.armR.rotation.x=(k%2?-1.2:-2.6); if(foe.userData.armL) foe.userData.armL.rotation.x=(k%2?-2.6:-1.2); var d2=Math.sqrt(Math.pow(player.position.x-foe.position.x,2)+Math.pow(player.position.z-foe.position.z,2)); if(d2<1.95) playerHit(3,foe.position.x,foe.position.z); },k*150); })(pi); }
+    checkNPCHits(foe,1.5,"foe",false); return;
+   }
+   foeAtkCD=0.45; return;
+  }
+  /* ===== 美華姨（師奶型）：動作慢、範圍大、投擲搞笑 ===== */
+  if(foeCfg.style==="meihua"){
+   if(dist<2.05){
+    foeAtkCD=2.15; setFoeState("spinatk",0.65); fAtkType="meihua"; fSpin=12;
+    UI.toast("手袋旋風！原地旋轉橫掃——拉開距離！");
+    setTimeout(function(){ if(!active||over) return; var d2=Math.sqrt(Math.pow(player.position.x-foe.position.x,2)+Math.pow(player.position.z-foe.position.z,2)); if(d2<2.15) playerHit(7,foe.position.x,foe.position.z); triggerEnv(foe.position.x,foe.position.z,2.0,2.4); checkNPCHits(foe,2.0,"foe",true); },480);
+    return;
+   }
+   /* 買餸籃飛彈：雞蛋／橙拋物線 */
+   foeAtkCD=2.35+Math.random()*0.4; setFoeState("attack",0.45); fAtkType="meihua";
+   UI.toast("買餸籃飛彈！雞蛋與橙飛過來了！");
+   var items=[{c:0xffffff,k:"egg"},{c:0xff8c1a,k:"orange"}];
+   for(var gi=0;gi<2;gi++){ (function(k,itm){ setTimeout(function(){ if(!active||over) return; var ddx=player.position.x-foe.position.x, ddz=player.position.z-foe.position.z, dl=Math.sqrt(ddx*ddx+ddz*ddz)||1; makeProjectile(itm.c,foe.position.x,1.75,foe.position.z,ddx/dl*3.1+(Math.random()-0.5)*0.6,ddz/dl*3.1+(Math.random()-0.5)*0.6,false,itm.k,3.4,4); },k*260); })(gi,items[gi]); }
+   return;
+  }
+  /* ===== 冠宇（學生型）：書包範圍大但慢、橡筋遠程擊退 ===== */
+  if(foeCfg.style==="guanyu"){
+   if(dist<2.25){
+    foeAtkCD=2.5; setFoeState("spinatk",0.8); fAtkType="guanyu"; fSpin=9;
+    UI.toast("書包迴旋！範圍很大，但轉得很慢——走開便可！");
+    setTimeout(function(){ if(!active||over) return; var d2=Math.sqrt(Math.pow(player.position.x-foe.position.x,2)+Math.pow(player.position.z-foe.position.z,2)); if(d2<2.35) playerHit(8,foe.position.x,foe.position.z); checkNPCHits(foe,2.2,"foe",true); },620);
+    return;
+   }
+   foeAtkCD=1.75; setFoeState("attack",0.35); fAtkType="guanyu";
+   UI.toast("橡筋彈射！傷害低，但會把你彈開！");
+   setTimeout(function(){ if(!active||over) return; var ddx=player.position.x-foe.position.x, ddz=player.position.z-foe.position.z, dl=Math.sqrt(ddx*ddx+ddz*ddz)||1; makeProjectile(0xe23b2e,foe.position.x,1.45,foe.position.z,ddx/dl*6.6,ddz/dl*6.6,false,"rubber",0,3); },180);
+   return;
+  }
+  foeAtkCD=1.2;
  }
  function animateFigure(fig,dt,isPlayer,moving){
   var u=fig.userData; var t=fightT; var st=isPlayer?pState:fState;
@@ -1662,6 +1764,8 @@ var FightEngine=(function(){
    else if(pt==="light2"||pt==="upper"){ if(u.armR) u.armR.rotation.x=-2.8+pr*1.2; if(u.armL) u.armL.rotation.x=-2.2; fig.position.y=Math.sin(pr*Math.PI)*0.28; fig.rotation.x=-Math.sin(pr*Math.PI)*0.2; }
    else { if(u.armR) u.armR.rotation.x=-2.4; if(u.armL) u.armL.rotation.x=-1.6; }
   }
+  if(st==="ultCharge"){ fig.rotation.z=Math.sin(t*38)*0.07; fig.position.y=0.04+Math.abs(Math.sin(t*18))*0.05; if(u.armL){u.armL.rotation.x=-2.9; u.armL.rotation.z=0.5;} if(u.armR){u.armR.rotation.x=-2.9; u.armR.rotation.z=-0.5;} if(u.head) u.head.rotation.x=-0.25; }
+  if(!isPlayer && foeSlowT>0 && (st==="idle"||st==="flee")){ fig.position.y=Math.abs(Math.sin(t*9))*0.14; if(u.legR) u.legR.rotation.x=-1.15; if(u.legL) u.legL.rotation.x=Math.sin(t*9)*0.5; }
   if(st==="spinatk"){ fig.rotation.y+=(isPlayer?pSpin:fSpin)*dt; if(u.armL){u.armL.rotation.z=1.45; u.armL.rotation.x=-1.4;} if(u.armR){u.armR.rotation.z=-1.45; u.armR.rotation.x=-1.4;} }
   if(st==="block"){ if(u.armL){u.armL.rotation.x=-1.7; u.armL.rotation.z=0.2;} if(u.armR){u.armR.rotation.x=-1.7; u.armR.rotation.z=-0.2;} fig.rotation.x=0.1; }
   if(st==="hurt"){ fig.rotation.x=-0.32+Math.sin(t*30)*0.05; fig.rotation.z=Math.sin(t*26)*0.09; if(u.head) u.head.rotation.x=-0.5; }
@@ -1675,6 +1779,7 @@ var FightEngine=(function(){
   if(!active||over) return;
   if(hitStop>0){ hitStop-=dt; updateParticles(dt); updateHairDebris(dt); updateCameraFight(dt); return; }
   fightT+=dt;
+  ultCD=Math.max(-1,ultCD-dt); vulnT=Math.max(0,vulnT-dt); foeSlowT=Math.max(0,foeSlowT-dt);
   atkCD=Math.max(0,atkCD-dt); dashCD=Math.max(0,dashCD-dt); blockT=Math.max(0,blockT-dt); pInvuln=Math.max(0,pInvuln-dt);
   comboWindow=Math.max(0,comboWindow-dt); if(comboWindow<=0) comboStep=0;
   if(comboTimer>0){ comboTimer-=dt; if(comboTimer<=0){ combo=0; syncBars(); } }
@@ -1728,12 +1833,13 @@ var FightEngine=(function(){
   if(Math.abs(fVel.x)+Math.abs(fVel.z)>4) triggerEnv(foe.position.x,foe.position.z,1.1,2.4);
   if(Math.abs(pVel.x)+Math.abs(pVel.z)>4) triggerEnv(player.position.x,player.position.z,1.1,2.4);
   if(cryT>0){ cryT-=dt; }
-  else if(foeCfg.style==="recruit"&&!escaping){ cryCD-=dt; if(cryCD<=0 && fState==="idle"){ cryT=2.0; cryCD=6+Math.random()*2; AudioFX.cry(); setFoeState("dizzy",2.0); makeStars(foe); UI.toast("冠宇哭喊起來，破綻大開！"); } }
+  else if(foeCfg.style==="guanyu"&&!escaping){ cryCD-=dt; if(cryCD<=0 && fState==="idle" && !ultBusy){ cryT=1.6; cryCD=8+Math.random()*3; AudioFX.cry(); setFoeState("dizzy",1.6); makeStars(foe); UI.toast("冠宇緊張得哭喊起來，破綻大開！"); } }
   if(fState==="idle"&&!escaping){
    var dx=player.position.x-foe.position.x, dz=player.position.z-foe.position.z;
    var dist=Math.sqrt(dx*dx+dz*dz);
-   var stopD= foeCfg.style==="auntie"?1.5:1.3;
-   if(dist>stopD){ foe.position.x+=dx/dist*foeCfg.speed*dt; foe.position.z+=dz/dist*foeCfg.speed*dt; foe.rotation.y=Math.atan2(dx,dz); foeMoving=true; }
+   var stopD= foeCfg.style==="meihua"?1.6: foeCfg.style==="guanyu"?1.7:1.15;
+   var effSpeed=foeCfg.speed*(foeSlowT>0?0.45:1);
+   if(dist>stopD){ foe.position.x+=dx/dist*effSpeed*dt; foe.position.z+=dz/dist*effSpeed*dt; foe.rotation.y=Math.atan2(dx,dz); foeMoving=true; }
    else foe.rotation.y=Math.atan2(dx,dz);
   }
   if(cryT<=0&&!escaping) foeAttack(dt);
@@ -1743,18 +1849,26 @@ var FightEngine=(function(){
   updateNPCs(dt); updateParticles(dt); updateHairDebris(dt); updateProps(dt); updateCameraFight(dt);
   for(var i=projectiles.length-1;i>=0;i--){
    var p=projectiles[i]; p.life-=dt; p.mesh.position.x+=p.vx*dt; p.mesh.position.z+=p.vz*dt; p.mesh.rotation.y+=dt*6; p.mesh.rotation.x+=dt*4;
+   if(p.hasGravity){ p.mesh.position.y+=p.vy*dt; p.vy-=9.5*dt; if(p.mesh.position.y<=0.14){ eggSplat(p.mesh.position.x,p.mesh.position.z,p.kind==="orange"); UI.toast(p.kind==="orange"?"橙跌在地上，滾到一邊了！":"雞蛋跌碎了，地上留下一灘蛋漬！"); Scene3D.getScene().remove(p.mesh); projectiles.splice(i,1); continue; } }
+   if(p.kind==="stool" && p.mesh.position.y<0.3){ /* stool ground handled below by bounds */ }
    /* 投射物可誤中路人 */
    var hitNPC=false;
    for(var ni=0;ni<npcs.length;ni++){ var n=npcs[ni]; if(n.state==="gone"||n.state==="flee") continue; var ndx=n.fig.position.x-p.mesh.position.x, ndz=n.fig.position.z-p.mesh.position.z; if(Math.sqrt(ndx*ndx+ndz*ndz)<0.55){ npcHit(n,"foe",false); hitNPC=true; break; } }
-   if(hitNPC){ Scene3D.getScene().remove(p.mesh); projectiles.splice(i,1); continue; }
+   if(hitNPC){ if(p.mesh.userData.isSlipper){ slipperState="floor"; p.mesh.position.y=0.15; slipper=p.mesh; projectiles.splice(i,1); continue; } Scene3D.getScene().remove(p.mesh); projectiles.splice(i,1); continue; }
    var ddx=player.position.x-p.mesh.position.x, ddz=player.position.z-p.mesh.position.z;
    var dd=Math.sqrt(ddx*ddx+ddz*ddz);
-   if(dd<0.6 && pState!=="down"){
-    if(p.mesh.userData.isSlipper){ slipperState="floor"; p.mesh.position.y=0.15; UI.toast("拖鞋掉在地上了！走過去拾起，再按剪擲回去！"); slipper=p.mesh; projectiles.splice(i,1); continue; }
-    else playerHit(4,p.mesh.position.x,p.mesh.position.z);
+   if(dd<0.6 && pState!=="down" && (!p.hasGravity || p.mesh.position.y<2.2)){
+    if(p.mesh.userData.isSlipper){
+     if(p.mesh.userData.isUltSlipper){ playerHit(5,p.mesh.position.x,p.mesh.position.z); showFaceSlipper(); banner("拖鞋黏在臉上了！"); UI.toast("拖鞋黏在臉上，視線短暫受阻！拖鞋隨後掉在地上。"); foeSlowT=Math.max(foeSlowT,4); }
+     slipperState="floor"; p.mesh.position.y=0.15; if(!p.mesh.userData.isUltSlipper) UI.toast("拖鞋掉在地上了！走過去拾起，再按剪擲回去！"); slipper=p.mesh; projectiles.splice(i,1); continue;
+    }
+    if(p.kind==="stool"){ playerHit(8,p.mesh.position.x,p.mesh.position.z); spawnParticles(p.mesh.position.x,1.0,p.mesh.position.z,0x3aa655,16,2.6); banner("膠凳正中！但傷害不高，凳也碎了！"); Scene3D.getScene().remove(p.mesh); projectiles.splice(i,1); continue; }
+    if(p.kind==="rubber"){ playerHit(3,p.mesh.position.x,p.mesh.position.z); pVel.x=(player.position.x-p.mesh.position.x)*2.2; pVel.z=(player.position.z-p.mesh.position.z)*2.2; UI.toast("被橡筋彈中，輕輕被彈開了！"); Scene3D.getScene().remove(p.mesh); projectiles.splice(i,1); continue; }
+    if(p.kind==="egg"||p.kind==="orange"){ playerHit(4,p.mesh.position.x,p.mesh.position.z); eggSplat(player.position.x,player.position.z,p.kind==="orange"); Scene3D.getScene().remove(p.mesh); projectiles.splice(i,1); continue; }
+    else playerHit(p.dmg||4,p.mesh.position.x,p.mesh.position.z);
     Scene3D.getScene().remove(p.mesh); projectiles.splice(i,1); continue;
    }
-   if(p.life<=0||Math.abs(p.mesh.position.x)>8||p.mesh.position.z<-6||p.mesh.position.z>24){ if(p.mesh.userData.isSlipper){ slipperState="floor"; p.mesh.position.y=0.15; slipper=p.mesh; projectiles.splice(i,1); continue; } Scene3D.getScene().remove(p.mesh); projectiles.splice(i,1); }
+   if(p.life<=0||Math.abs(p.mesh.position.x)>8||p.mesh.position.z<-6||p.mesh.position.z>24){ if(p.mesh.userData.isSlipper){ slipperState="floor"; p.mesh.position.y=0.15; slipper=p.mesh; projectiles.splice(i,1); continue; } if(p.kind==="stool"){ spawnParticles(p.mesh.position.x,0.7,p.mesh.position.z,0x3aa655,18,2.8); spawnParticles(p.mesh.position.x,0.7,p.mesh.position.z,0x8a5a33,10,2.2); banner("膠凳避開了！凳撞牆碎裂！"); UI.toast("成功避開膠凳，它碎裂了！"); } Scene3D.getScene().remove(p.mesh); projectiles.splice(i,1); }
   }
   if(slipperState==="floor"&&slipper){
    var sx=player.position.x-slipper.position.x, sz=player.position.z-slipper.position.z;
