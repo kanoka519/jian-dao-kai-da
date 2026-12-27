@@ -132,8 +132,9 @@ body.guide-on #targetCard{top:216px}
 @media (max-width:720px){body.guide-on #targetCard{top:248px}}
 /* 桌面：hudStack 唔影響原有絕對定位；手機直向先變成直向堆疊容器（見文末 media block） */
 #hudStack{display:contents}
-#fightTip{position:absolute;left:50%;top:23%;transform:translateX(-50%);width:min(560px,92vw);background:rgba(12,8,5,.92);color:#fff;border:2.5px solid #ffe14d;border-radius:16px;padding:14px 18px;font-size:clamp(16px,3.6vw,22px);font-weight:1000;line-height:1.55;text-align:center;z-index:13;display:none;box-shadow:0 12px 34px rgba(0,0,0,.55)}
-#fightTip small{display:block;font-size:12.5px;font-weight:700;opacity:.85;margin-top:5px}
+#fightTip{position:absolute;left:50%;top:calc(116px + env(safe-area-inset-top,0px));transform:translateX(-50%);width:min(400px,86vw);background:rgba(12,8,5,.88);color:#fff;border:1.5px solid #ffe14d;border-radius:10px;padding:6px 10px;font-size:13px;font-weight:800;line-height:1.35;text-align:center;z-index:13;display:none;pointer-events:none;box-shadow:0 6px 18px rgba(0,0,0,.4)}
+#fightTip small{display:block;font-size:11px;font-weight:600;opacity:.8;margin-top:2px}
+@media (max-width:560px){#fightTip{top:calc(108px + env(safe-area-inset-top,0px));width:84vw;font-size:12px;padding:5px 8px}#fightTip small{font-size:10.5px}}
 #focusTarget{font-size:13px;font-weight:900;line-height:1.55;background:var(--hud2);border:1px solid var(--hud-line);border-radius:10px;padding:5px 8px;margin:2px 0 5px}
 #focusTarget b{color:var(--accent)}
 #chainDots{display:flex;align-items:center;gap:2px;flex-wrap:nowrap;white-space:nowrap;overflow:hidden;font-size:13px;letter-spacing:1px;line-height:1.25;margin:0 0 5px}
@@ -242,7 +243,7 @@ details.receiptDetails summary{cursor:pointer;font-weight:900;font-size:14px;pad
     </div>
     <div id="guideBanner"><div class="gstep" id="guideStepLab">新手引導</div><div id="guideText"></div><div id="guideSub"></div><button id="skipGuideBtn" type="button">跳過引導 ✕</button></div>
     </div><!-- /hudStack -->
-    <div id="fightTip">🥊 用左邊搖桿走位，右邊按鈕攻擊，把客人打到投降！每位客人招式都不同，絕招有橫額預警，要走位避開。<small>電腦：WASD 移動 · J 剪 · K 旋 · U 挑 · L 擋 · 空白鍵噴霧必殺</small></div>
+    <div id="fightTip">🥊 搖桿走位，右邊按鈕攻擊，打到血量歸零先分勝負；絕招有橫額預警，記得避開。<small>電腦：WASD 移動 · J／K／U 出招 · L 擋</small></div>
     <div id="fightHud">
       <div class="hpRow"><span>💈 你</span><div class="hpBar"><i id="hpMe" style="width:100%"></i></div><span id="hpMeNum">200</span></div>
       <div class="hpRow"><span id="foeName">😡 客人</span><div class="hpBar foe"><i id="hpFoe" style="width:100%"></i></div><span id="hpFoeNum">100</span></div>
@@ -277,7 +278,7 @@ details.receiptDetails summary{cursor:pointer;font-weight:900;font-size:14px;pad
         <tr><td>🔗 工具鏈</td><td>梳順 → 噴水 → 剪／推 → 吹風定型 → 吸走碎髮：順序做齊在驗收單有工具鏈加成。未梳順便剪會滑手多剪；兩鬢／後腦的邊界用剪刀／電剪剪到接近目標，整齊度會加分；未吹風定型，整齊分上限 70、心情分上限 85；未吸走碎髮，乾淨分上限 68</td></tr>
         <tr><td>電剪檔位</td><td>0.6 / 0.9 / 1.2 / 2.0 / 3.0 cm，逐筆推進：每筆最多推約 1.5cm，放手再推多幾筆先到檔位</td></tr>
         <tr><td>Tab 按住</td><td>目標鬼影對照，放開即收起，不能長時間開啟作弊</td></tr>
-        <tr><td>打到甩髮</td><td>格鬥擊中會整束打甩頭髮，地上會留下一陣；頭髮餘量顯示在血條下方。把客人打至完全光頭，他會掩面崩潰投降，直接滑稽結算。你本人也會被打甩頭髮，愈禿客人打得愈痛。</td></tr>
+        <tr><td>打到甩髮</td><td>格鬥擊中會整束打甩頭髮，地上會留下一陣；頭髮餘量顯示在血條下方。把客人打至完全光頭，他只會摸頭慘叫一下、羞恥加成上升，然後繼續打——不會完場，一定要打到任何一方血量歸零先分勝負。你本人也會被打甩頭髮，愈禿客人打得愈痛。</td></tr>
         <tr><td>客人逃跑</td><td>客人血量跌至四成或以下時會大喊逃跑（跌穿門檻的一擊不會直接要他的命，必定先觸發逃跑），衝出店門跑到街上。用搖桿／WASD 追出去繼續打：在街上打倒他算追捕成功；讓他跑到街道盡頭或拖完逃跑時間，他便逃走成功，不付款並輕扣名聲。</td></tr>
         <tr><td>路人</td><td>街上與店內有路人圍觀，攻擊可以誤中他們：帽子飛起、跌坐、尖叫逃跑，個別路人會擲回雨傘或報紙。誤傷路人只會輕扣名聲，不會得分，請手下留情。</td></tr>
         <tr><td>開打時</td><td>電腦：WASD 移動 · J 剪刀三連刺（連按出連招）· K 旋風梳（範圍重擊）· U 挑飛擊（易擊倒）· L 毛巾格擋（準時格擋可完美反彈）· Shift 閃避 · 空白鍵 噴霧必殺<br/>手機：左下角<b>虛擬搖桿</b>移動，右下角按鈕出招：剪＝連刺、旋＝旋風、挑＝挑飛、擋、閃、噴</td></tr>
@@ -1205,7 +1206,7 @@ var FightEngine=(function(){
  /* 逃跑追逐 */
  var escapeTriggered=false, escaping=false, escapeTimer=0, ESCAPE_TIME=22, foePassedDoor=false, escapePending=false;
  /* 甩髮 */
- var foeHair=[], foeHairTotal=0, playerHair=[], playerHairTotal=0, playerHairGroup=null, baldDone=false;
+ var foeHair=[], foeHairTotal=0, playerHair=[], playerHairTotal=0, playerHairGroup=null, baldReacted=false;
  var JUDGE_HEAVY=["重擊命中，髮型與尊嚴同時崩塌！","這一擊，連鏡子都不敢直視！","力道驚人，店內空氣為之一震！","客人飛出，理髮椅表示震驚！"];
  var JUDGE_DOWN=["倒地不起，髮型先行告退！","客人躺平，決定先與地板商量！","這一倒，倒出了藝術感！","全場寂靜，只剩碎髮飄落！"];
  var JUDGE_SPIN=["旋轉不止，客人已分不清東南西北！","轉吧轉吧，連地球都自愧不如！","客人旋轉入場，又旋轉退場！"];
@@ -1296,7 +1297,7 @@ var FightEngine=(function(){
   if(hitAny){ UI.toast(streetHit?"街上傢俬遭殃：垃圾桶與紙箱相繼飛起！":"店內傢俬遭殃：椅子、雜誌與盆栽相繼飛起！"); camShake=Math.max(camShake,0.25); }
   return hitAny;
  }
- function zoomOn(fig,dur){ /* 特寫跳變已取消：重擊／擊倒／光頭等時刻一律保持穩定全景鏡頭，唔再突然撲近，確保全程睇得清邊個打邊個 */ camZoomTarget=null; camZoomT=0; }
+ function zoomOn(fig,dur){ /* 特寫跳變已取消：重擊／擊倒等時刻一律保持穩定全景鏡頭，唔再突然撲近，確保全程睇得清邊個打邊個 */ camZoomTarget=null; camZoomT=0; }
  function setFoeState(s,t){ fState=s; fStateT=t; }
  function setPState(s,t){ pState=s; pStateT=t; }
  /* ---------- 甩髮 ---------- */
@@ -1355,13 +1356,13 @@ var FightEngine=(function(){
   return Math.random()<0.3?1:0;
  }
  function checkBald(){
-  if(baldDone||over) return;
+  /* 光頭只係外觀／狀態效果：第一次變光頭嗰陣，客人摸頭慘叫一下（短暫反應），然後繼續打；
+     唔投降、唔結算——一定要打到任何一方血量歸零先分勝負 */
+  if(baldReacted||over) return;
   if(foeHair.length<=0){
-   baldDone=true; setFoeState("bald",1.6); fVel.x=0; fVel.z=0; zoomOn(foe,1.5); banner("光頭衝擊！客人掩面崩潰，跪地投降！"); AudioFX.cry();
-   spawnPapers(foe.position.x,1.5,foe.position.z,18);
-   if(foe.userData.armL){ foe.userData.armL.rotation.x=-2.9; foe.userData.armL.rotation.z=0.7; }
-   if(foe.userData.armR){ foe.userData.armR.rotation.x=-2.9; foe.userData.armR.rotation.z=-0.7; }
-   setTimeout(function(){ if(active&&!over) endFight("bald"); },1500);
+   baldReacted=true; banner("光頭了！客人摸頭慘叫：「我的頭髮啊！」——羞到爆，但仲要打！"); AudioFX.cry();
+   spawnPapers(foe.position.x,1.5,foe.position.z,14);
+   if(!escaping && fState!=="down" && fState!=="air"){ setFoeState("baldReact",1.0); fVel.x=0; fVel.z=0; makeStars(foe); }
   }
  }
  /* ---------- 路人 NPC ---------- */
@@ -1505,7 +1506,7 @@ var FightEngine=(function(){
   active=true; over=false; resultCb=cb;
   pHP=P_MAX_HP; fHP=foeCfg.hp; spray=20; blockT=0; dashCD=0; atkCD=0; foeAtkCD=2.2; cryT=0; cryCD=5; projectiles=[]; npcProjectiles=[]; slipper=null; slipperState="ready"; ultCD=(foeCfg.style==="ajie"?6:foeCfg.style==="meihua"?7.5:6.5); vulnT=0; foeSlowT=0; ultBusy=false; kneeBusy=false;
   fightT=0; hitStop=0; camShake=0; camZoomT=0; camZoomTarget=null; camSmoothPos=null; camSmoothLook=null; combo=0; comboTimer=0; comboStep=0; comboWindow=0; particles=[]; hairDebris=[]; pState="idle"; fState="idle"; pStateT=0; fStateT=0; pVY=0; fVY=0; pSpin=0; fSpin=0; pInvuln=0;
-  escapeTriggered=false; escaping=false; escapeTimer=0; foePassedDoor=false; escapePending=false; baldDone=false; npcHitCount=0;
+  escapeTriggered=false; escaping=false; escapeTimer=0; foePassedDoor=false; escapePending=false; baldReacted=false; npcHitCount=0;
   player=Scene3D.getBarberGroup(); barberHome=player.position.clone();
   player.position.set(-2.4,0,0.6); player.rotation.set(0,Math.PI/2,0); Scene3D.resetPose(player);
   foe=Scene3D.getCustomerGroup(); foe.position.set(2.4,0,-0.4); foe.rotation.set(0,-Math.PI/2,0); Scene3D.resetPose(foe);
@@ -1521,7 +1522,7 @@ var FightEngine=(function(){
   document.getElementById("foeName").textContent="😡 "+cust.name+"（恥辱加成 ×"+shameBuff.toFixed(1)+"）";
   banner("開打！");
   if(typeof UI!=="undefined"&&UI.clearGuideFx) UI.clearGuideFx();
-  var ftip=document.getElementById("fightTip"); if(ftip){ ftip.style.display="block"; setTimeout(function(){ ftip.style.display="none"; },4600); }
+  var ftip=document.getElementById("fightTip"); if(ftip){ ftip.style.display="block"; var ftipHide=function(){ ftip.style.display="none"; document.removeEventListener("pointerdown",ftipHide); }; setTimeout(ftipHide,2600); document.addEventListener("pointerdown",ftipHide); }
   UI.toast("開打！"+cust.name+" 招式："+(foeCfg.moves||""));
   syncBars();
  }
@@ -1566,7 +1567,6 @@ var FightEngine=(function(){
  }
  function foeHit(dmg,opts){
   opts=opts||{};
-  if(baldDone) return;
   if(fState==="down"||fState==="getup") dmg*=0.6;
   var mult=(cryT>0)?2:(vulnT>0?1.8:1); dmg*=mult;
   fHP-=dmg; spray=clamp(spray+dmg*1.5,0,100);
@@ -1595,23 +1595,23 @@ var FightEngine=(function(){
   foeAtkCD=Math.max(foeAtkCD,opts.heavy?1.6:0.9);
   if(cryT>0) UI.toast("趁其哭喊，破綻大開！雙倍傷害！");
   else if(vulnT>0) UI.toast("對方落地硬直，破綻大開！傷害提升！");
-  checkBald(); if(baldDone){ syncBars(); return; }
+  checkBald();
   /* 保證逃走：逃走未觸發前，跌穿門檻的一擊不可直接打死客人——血量至少保留 1 點，
-     待客人回復 idle（爬起身）後必定先觸發一次逃走追逐；光頭衝擊結算（上方 checkBald）除外 */
+     待客人回復 idle（爬起身）後必定先觸發一次逃走追逐 */
   if(!escapeTriggered && fHP<1) fHP=1;
   if(fHP<=0){ banner(escaping?"追捕成功！客人在街上被打倒了！":"擊倒！客人倒地，髮型先行告退！"); var res=escaping?"caught":true; setTimeout(function(){ endFight(res); },650); syncBars(); return; }
   /* 低血逃跑觸發（只一次）：血量跌至 40% 或以下。A2：若客人正處於任何受擊狀態（擊倒／擊飛／旋轉／暈眩／爬起／受傷硬直），
      不可即時彈起身逃走——先記下 escapePending，等受擊狀態完結、爬起身回到 idle 才由 update 消費 pending 正式逃走。
      註：foeHit 在此判定前已把 fState 覆寫成本擊的結果（air/spin/down/hurt），故 hurt 必須在名單內，否則輕擊壓線會即時觸發逃走 */
   if(!escapeTriggered && !escapePending && fHP<=foeCfg.hp*0.40){
-   if(fState==="down"||fState==="air"||fState==="spin"||fState==="dizzy"||fState==="getup"||fState==="hurt"){ escapePending=true; banner("客人想逃跑，但要先爬起來！"); syncBars(); return; }
+   if(fState==="down"||fState==="air"||fState==="spin"||fState==="dizzy"||fState==="getup"||fState==="hurt"||fState==="baldReact"){ escapePending=true; banner("客人想逃跑，但要先爬起來！"); syncBars(); return; }
    syncBars(); startEscape(); return;
   }
   if(wasEscaping){ /* 受擊短暫停頓後會在 update 恢復逃跑 */ }
   syncBars();
  }
  function playerHit(dmg,srcX,srcZ){
-  if(pInvuln>0||baldDone) return;
+  if(pInvuln>0) return;
   var now=fightT;
   if(blockT>0){
    var perfect=(now-blockStart)<0.20;
@@ -1643,7 +1643,7 @@ var FightEngine=(function(){
   if(pHP<=0) endFight(false);
  }
  function doAction(act){
-  if(!active||over||baldDone) return;
+  if(!active||over) return;
   if(pState==="down"||pState==="air"||pState==="hurt") return;
   var dx=foe.position.x-player.position.x, dz=foe.position.z-player.position.z;
   var dist=Math.sqrt(dx*dx+dz*dz);
@@ -1667,7 +1667,7 @@ var FightEngine=(function(){
  }
  function foeAttack(dt){
   if(escaping) return;
-  foeAtkCD-=dt; if(foeAtkCD>0||cryT>0||ultBusy||kneeBusy||fState==="down"||fState==="air"||fState==="spin"||fState==="dizzy"||fState==="getup"||fState==="flee"||fState==="bald"||fState==="ultCharge"||fState==="spinatk") return;
+  foeAtkCD-=dt; if(foeAtkCD>0||cryT>0||ultBusy||kneeBusy||fState==="down"||fState==="air"||fState==="spin"||fState==="dizzy"||fState==="getup"||fState==="flee"||fState==="baldReact"||fState==="ultCharge"||fState==="spinatk") return;
   var dx=player.position.x-foe.position.x, dz=player.position.z-foe.position.z;
   var dist=Math.sqrt(dx*dx+dz*dz)||1;
   var ux=dx/dist, uz=dz/dist;
@@ -1704,7 +1704,7 @@ var FightEngine=(function(){
     UI.toast("阿傑助跑——飛身膝撞！避開後他落地會有硬直！"); banner("飛身膝撞！");
     setTimeout(function(){ if(!active||over) { kneeBusy=false; return; } var ddx=player.position.x-foe.position.x, ddz=player.position.z-foe.position.z, dl=Math.sqrt(ddx*ddx+ddz*ddz)||1; fVel.x=ddx/dl*6.2; fVel.z=ddz/dl*6.2; fVY=3.6; setFoeState("air",0.55);
      setTimeout(function(){ if(!active||over) return; var d2=Math.sqrt(Math.pow(player.position.x-foe.position.x,2)+Math.pow(player.position.z-foe.position.z,2)); if(d2<1.05) playerHit(7,foe.position.x,foe.position.z); },260);
-     setTimeout(function(){ kneeBusy=false; if(!active||over||escaping||baldDone) return; foe.position.y=0; fVY=0; vulnT=1.15; setFoeState("dizzy",1.15); makeStars(foe); banner("落地硬直！趁現在反擊！"); UI.toast("阿傑落地硬直，破綻大開！"); },620);
+     setTimeout(function(){ kneeBusy=false; if(!active||over||escaping) return; foe.position.y=0; fVY=0; vulnT=1.15; setFoeState("dizzy",1.15); makeStars(foe); banner("落地硬直！趁現在反擊！"); UI.toast("阿傑落地硬直，破綻大開！"); },620);
     },380);
     checkNPCHits(foe,1.4,"foe",false); return;
    }
@@ -1771,7 +1771,7 @@ var FightEngine=(function(){
   if(st==="hurt"){ fig.rotation.x=-0.32+Math.sin(t*30)*0.05; fig.rotation.z=Math.sin(t*26)*0.09; if(u.head) u.head.rotation.x=-0.5; }
   if(st==="spin"){ fig.rotation.y+=fSpin*dt; if(u.armL) u.armL.rotation.z=1.5; if(u.armR) u.armR.rotation.z=-1.5; fig.rotation.z=0.12; }
   if(st==="dizzy"){ if(u.head) u.head.rotation.z=Math.sin(t*5)*0.25; fig.rotation.z=Math.sin(t*4)*0.1; }
-  if(st==="down"||st==="bald"){ var target=st==="bald"?-0.5:-Math.PI/2*0.92; fig.rotation.x+=(target-fig.rotation.x)*Math.min(1,dt*8); if(st==="bald"){ fig.position.y=-0.25; if(u.armL){u.armL.rotation.x=-2.9;u.armL.rotation.z=0.7;} if(u.armR){u.armR.rotation.x=-2.9;u.armR.rotation.z=-0.7;} } else { if(u.armL) u.armL.rotation.z=1.2; if(u.armR) u.armR.rotation.z=-1.2; } }
+  if(st==="down"||st==="baldReact"){ var target=st==="baldReact"?-0.5:-Math.PI/2*0.92; fig.rotation.x+=(target-fig.rotation.x)*Math.min(1,dt*8); if(st==="baldReact"){ fig.position.y=-0.25; if(u.armL){u.armL.rotation.x=-2.9;u.armL.rotation.z=0.7;} if(u.armR){u.armR.rotation.x=-2.9;u.armR.rotation.z=-0.7;} } else { if(u.armL) u.armL.rotation.z=1.2; if(u.armR) u.armR.rotation.z=-1.2; } }
   if(st==="getup"){ fig.rotation.x+=(0-fig.rotation.x)*Math.min(1,dt*5); }
   if(st==="air"){ if(u.legL) u.legL.rotation.x=0.7; if(u.legR) u.legR.rotation.x=-0.5; if(u.armL) u.armL.rotation.z=1.3; if(u.armR) u.armR.rotation.z=-1.3; }
  }
@@ -1785,7 +1785,7 @@ var FightEngine=(function(){
   if(comboTimer>0){ comboTimer-=dt; if(comboTimer<=0){ combo=0; syncBars(); } }
   pStateT-=dt; fStateT-=dt;
   if(pState!=="idle"&&pStateT<=0){ setPState("idle",0); Scene3D.resetPose(player); player.rotation.x=0; if(player.userData.mouth) player.userData.mouth.scale.set(1,1,1); }
-  if(fState!=="idle"&&fStateT<=0&&!baldDone){
+  if(fState!=="idle"&&fStateT<=0){
    if(escaping){ setFoeState("flee",999); }
    else if(fState==="down"){ setFoeState("getup",0.55); banner("客人掙扎爬起，髮型已無力回天！"); }
    else if(fState==="getup"){ setFoeState("idle",0); foe.rotation.x=0; Scene3D.resetPose(foe); clearStars(); }
@@ -1794,10 +1794,10 @@ var FightEngine=(function(){
    else if(fState!=="flee"){ setFoeState("idle",0); Scene3D.resetPose(foe); foe.rotation.x=0; if(foe.userData.mouth) foe.userData.mouth.scale.set(1,1,1); }
   }
   /* A2：受擊狀態完結、回到 idle 後，若早已觸及逃走門檻，此刻才正式開始逃走 */
-  if(escapePending&&!escapeTriggered&&!baldDone&&fState==="idle"){ startEscape(); }
+  if(escapePending&&!escapeTriggered&&fState==="idle"){ startEscape(); }
   /* 逃跑計時與路線 */
   var foeMoving=false;
-  if(escaping && !baldDone){
+  if(escaping){
    escapeTimer-=dt; syncBars();
    if(escapeTimer<=0){ endEscapeEscaped(); return; }
    if(fState==="flee"){
@@ -2233,9 +2233,9 @@ var UI=(function(){
  }
  function showEnd(){
   var total=G.results.reduce(function(s,r){return s+r.paid;},0);
-  var wins=G.results.filter(function(r){return r.fight==="win"||r.fight==="bald";}).length;
+  var wins=G.results.filter(function(r){return r.fight==="win";}).length;
   var fights=G.results.filter(function(r){return r.fight;}).length;
-  var rows=G.results.map(function(r,i){ var lab=r.fight==="win"?" · 開打獲勝 🥊":r.fight==="bald"?" · 光頭衝擊投降 🪞":r.fight==="escaped"?" · 客人逃走 💨":r.fight?" · 開打落敗 💇":""; return "<div class='scoreRow'><span>"+(i+1)+". "+r.name+"「"+r.style+"」</span><b>"+r.total+"分 · $"+r.paid+lab+"</b></div>"; }).join("");
+  var rows=G.results.map(function(r,i){ var lab=r.fight==="win"?" · 開打獲勝 🥊":r.fight==="escaped"?" · 客人逃走 💨":r.fight?" · 開打落敗 💇":""; return "<div class='scoreRow'><span>"+(i+1)+". "+r.name+"「"+r.style+"」</span><b>"+r.total+"分 · $"+r.paid+lab+"</b></div>"; }).join("");
   $("endCard").innerHTML="<h2>🌙 第 1 天結束</h2>"+rows+
    "<div class='scoreRow' style='font-size:18px'><span>💰 今日總收入</span><b>$"+total+"</b></div>"+
    "<p>開打場數："+fights+"（贏 "+wins+"）｜錢包結餘：$"+G.money+"｜名聲："+(G.rep===undefined?100:G.rep)+" / 100</p>"+
@@ -2329,12 +2329,9 @@ var Flow=(function(){
    paid=Math.round(cust.price*0.5); G.money+=paid; AudioFX.win(); fightTag="win";
    if(result==="caught") extra="<div class='quote'>🏃 <b>追捕成功！</b>"+cust.name+" 逃到街上仍被你追上打倒，垃圾桶與紙箱一同見證。留下半價 $"+paid+"，拖着殘餘髮型離開了。</div>";
    else extra="<div class='quote'>🥊 <b>開打獲勝！</b>"+cust.name+" 被你打得心服口服，留下半價 $"+paid+" 摸着不好的髮型離開了。</div>";
-  } else if(result==="bald"){
-   paid=Math.round(cust.price*0.5); G.money+=paid; AudioFX.win(); fightTag="bald";
-   extra="<div class='quote'>🪞 <b>光頭衝擊結算！</b>"+cust.name+" 的頭髮被一束束打甩，最後一束也不剩。他掩面跪地投降：頭可斷，髮型已斷，實在打不下去了。留下半價 $"+paid+"，以全光頭造型離開。</div>";
   } else if(result==="escaped"){
    paid=0; fightTag="escaped"; var repLoss=8; G.rep=Math.max(0,(G.rep||100)-repLoss);
-   extra="<div class='quote'>💨 <b>客人成功逃走！</b>"+cust.name+" 一路撞翻垃圾桶與紙箱，消失在街道盡頭，連一元也沒有留下。判語：追逐雖敗，髮型之仇未報；名聲輕扣 "+repLoss+" 點，街坊只會記得那顆逃跑的光頭雛形。</div>";
+   extra="<div class='quote'>💨 <b>客人成功逃走！</b>"+cust.name+" 一路撞翻垃圾桶與紙箱，消失在街道盡頭，連一元也沒有留下。判語：追逐雖敗，髮型之仇未報；名聲輕扣 "+repLoss+" 點，街坊只會記得佢一路逃跑的狼狽相。</div>";
   } else {
    paid=-50; G.money+=paid; AudioFX.cry(); fightTag="lose";
    var cap=Scene3D.getBarberGroup().userData.cap; if(cap) cap.material=new THREE.MeshLambertMaterial({color:0xff00ff});
