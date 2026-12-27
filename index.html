@@ -247,7 +247,7 @@ details.receiptDetails summary{cursor:pointer;font-weight:900;font-size:14px;pad
     <div id="fightHud">
       <div class="hpRow"><span>💈 你</span><div class="hpBar"><i id="hpMe" style="width:100%"></i></div><span id="hpMeNum">200</span></div>
       <div class="hpRow"><span id="foeName">😡 客人</span><div class="hpBar foe"><i id="hpFoe" style="width:100%"></i></div><span id="hpFoeNum">100</span></div>
-      <div id="sprayMeter">定型噴霧必殺：蓄力中…</div>
+      <div id="sprayMeter">💦 噴水樽：就緒</div>
       <div class="hairRow"><span>客人頭髮</span><div class="hairBar"><i id="hairFoe" style="width:100%"></i></div><span id="hairFoeNum">88</span><span style="margin-left:8px">你的頭髮</span><div class="hairBar me"><i id="hairMe" style="width:100%"></i></div><span id="hairMeNum">56</span></div>
       <div id="escapeLab" style="display:none;text-align:center;font-weight:1000;color:#ffe14d;font-size:13px;text-shadow:0 1px 3px #000"></div>
     </div>
@@ -281,7 +281,7 @@ details.receiptDetails summary{cursor:pointer;font-weight:900;font-size:14px;pad
         <tr><td>打到甩髮</td><td>格鬥擊中會整束打甩頭髮，地上會留下一陣；頭髮餘量顯示在血條下方。把客人打至完全光頭，他只會摸頭慘叫一下、羞恥加成上升，然後繼續打——不會完場，一定要打到任何一方血量歸零先分勝負。你本人也會被打甩頭髮，愈禿客人打得愈痛。</td></tr>
         <tr><td>客人逃跑</td><td>客人血量跌至四成或以下時會大喊逃跑（跌穿門檻的一擊不會直接要他的命，必定先觸發逃跑），衝出店門跑到街上。用搖桿／WASD 追出去繼續打：在街上打倒他算追捕成功；讓他跑到街道盡頭或拖完逃跑時間，他便逃走成功，不付款並輕扣名聲。</td></tr>
         <tr><td>路人</td><td>街上與店內有路人圍觀，攻擊可以誤中他們：帽子飛起、跌坐、尖叫逃跑，個別路人會擲回雨傘或報紙。誤傷路人只會輕扣名聲，不會得分，請手下留情。</td></tr>
-        <tr><td>開打時</td><td>電腦：WASD 移動 · J 剪刀三連刺（連按出連招）· K 旋風梳（範圍重擊）· U 挑飛擊（易擊倒）· L 毛巾格擋（準時格擋可完美反彈）· Shift 閃避 · 空白鍵 噴霧必殺<br/>手機：左下角<b>虛擬搖桿</b>移動，右下角按鈕出招：剪＝連刺、旋＝旋風、挑＝挑飛、擋、閃、噴</td></tr>
+        <tr><td>開打時</td><td>電腦：WASD 移動 · J 剪刀三連刺（連按出連招）· K 旋風梳（範圍重擊）· U 挑飛擊（易擊倒）· L 毛巾格擋（準時格擋可完美反彈）· Shift 閃避 · 空白鍵 噴水樽噴面（26 傷，最強一擊，中距離，有冷卻）<br/>手機：左下角<b>虛擬搖桿</b>移動，右下角按鈕出招：剪＝連刺、旋＝旋風、挑＝挑飛、擋、閃、噴＝噴水樽噴面（26 傷）</td></tr>
         <tr><td>客人招式</td><td><b>阿傑（熱血・快）</b>：連環快拳（快而低傷）、飛身膝撞（落地硬直可反擊）、絕招「膠凳飛擲」。<b>美華姨（師奶・慢而大範圍）</b>：手袋旋風、買餸籃飛彈（雞蛋／橙拋物線，落地有蛋漬）、絕招「拖鞋飛擲」（黏臉遮視線，之後她單腳跳、變慢）。<b>冠宇（學生・中速）</b>：書包迴旋（大範圍但慢）、橡筋彈射（低傷擊退）、絕招「直尺連刺」（邊刺邊後退）。絕招出現時有大字橫額與蓄力預警，傷害低、容易避開。</td></tr>
       </table>
       <p style="color:var(--muted);font-size:13px">小提示：先梳順、再噴濕才剪最準確（未梳順的髮束剪時很容易滑手多剪）；收尾要用吹風機定型解除整齊上限，再用吸頭機吸走碎髮，否則「乾淨」分數會封頂；客人會突然動一動，手震時那一刀很容易滑到旁邊一塊。</p>
@@ -1193,7 +1193,7 @@ var ScoreEngine=(function(){
 /* ================= M7 · FIGHT 格鬥引擎（浮誇喜劇版 v2：甩髮／逃跑追逐／路人） ================= */
 var FightEngine=(function(){
  var active=false, player=null, foe=null, foeCfg=null;
- var P_MAX_HP=200, pHP=P_MAX_HP, fHP=100, spray=0, blockT=0, blockStart=0, dashCD=0, atkCD=0, foeAtkCD=1.2, cryT=0, cryCD=5, slipper=null, slipperState="ready";
+ var P_MAX_HP=200, pHP=P_MAX_HP, fHP=100, sprayCD=0, sprayHintT=-9, blockT=0, blockStart=0, dashCD=0, atkCD=0, foeAtkCD=1.2, cryT=0, cryCD=5, slipper=null, slipperState="ready";
  var keys={}, projectiles=[], npcProjectiles=[], joyX=0, joyZ=0, joyMag=0, joyPointerId=null, shameBuff=1, over=false, resultCb=null;
  var barberHome=null, fightT=0, hitStop=0, camShake=0, camZoomT=0, camZoomTarget=null;
  /* 穩定鏡頭：平滑阻尼跟隨的目前位置／視點（每幀 lerp 追蹤目標，永不瞬移跳切） */
@@ -1504,7 +1504,7 @@ var FightEngine=(function(){
   var score=G.score?G.score.total:40;
   shameBuff=1+(100-score)/500; /* 恥辱加成封頂 ×1.2，輕鬆搞笑為主 */
   active=true; over=false; resultCb=cb;
-  pHP=P_MAX_HP; fHP=foeCfg.hp; spray=20; blockT=0; dashCD=0; atkCD=0; foeAtkCD=2.2; cryT=0; cryCD=5; projectiles=[]; npcProjectiles=[]; slipper=null; slipperState="ready"; ultCD=(foeCfg.style==="ajie"?6:foeCfg.style==="meihua"?7.5:6.5); vulnT=0; foeSlowT=0; ultBusy=false; kneeBusy=false;
+  pHP=P_MAX_HP; fHP=foeCfg.hp; sprayCD=0; sprayHintT=-9; blockT=0; dashCD=0; atkCD=0; foeAtkCD=2.2; cryT=0; cryCD=5; projectiles=[]; npcProjectiles=[]; slipper=null; slipperState="ready"; ultCD=(foeCfg.style==="ajie"?6:foeCfg.style==="meihua"?7.5:6.5); vulnT=0; foeSlowT=0; ultBusy=false; kneeBusy=false;
   fightT=0; hitStop=0; camShake=0; camZoomT=0; camZoomTarget=null; camSmoothPos=null; camSmoothLook=null; combo=0; comboTimer=0; comboStep=0; comboWindow=0; particles=[]; hairDebris=[]; pState="idle"; fState="idle"; pStateT=0; fStateT=0; pVY=0; fVY=0; pSpin=0; fSpin=0; pInvuln=0;
   escapeTriggered=false; escaping=false; escapeTimer=0; foePassedDoor=false; escapePending=false; baldReacted=false; npcHitCount=0;
   player=Scene3D.getBarberGroup(); barberHome=player.position.clone();
@@ -1531,7 +1531,7 @@ var FightEngine=(function(){
   document.getElementById("hpMeNum").textContent=Math.max(0,Math.ceil(pHP));
   document.getElementById("hpFoe").style.width=clamp(fHP/foeCfg.hp*100,0,100)+"%";
   document.getElementById("hpFoeNum").textContent=Math.max(0,Math.ceil(fHP));
-  document.getElementById("sprayMeter").textContent= spray>=100?"定型噴霧必殺已就緒！按空白鍵 / 噴霧按鈕":("定型噴霧必殺："+Math.floor(spray)+"%（擊中蓄氣）· 客人攻擊加成 ×"+foeDmgMult().toFixed(1));
+  document.getElementById("sprayMeter").textContent= sprayCD<=0?("💦 噴水樽就緒：㩒「噴」／空白鍵噴面（26 傷 · 最強一擊）· 客人攻擊加成 ×"+foeDmgMult().toFixed(1)):("💦 噴水樽冷卻中… · 客人攻擊加成 ×"+foeDmgMult().toFixed(1));
   var cl=document.getElementById("comboLab");
   if(combo>=2){ cl.style.display="block"; cl.innerHTML=combo+"<small>連擊 COMBO</small>"; } else cl.style.display="none";
   if(escaping){ var el=document.getElementById("escapeLab"); if(el) el.textContent="逃跑追逐！剩餘 "+Math.max(0,Math.ceil(escapeTimer))+" 秒 — 在街道盡頭前打倒他！"; }
@@ -1569,7 +1569,7 @@ var FightEngine=(function(){
   opts=opts||{};
   if(fState==="down"||fState==="getup") dmg*=0.6;
   var mult=(cryT>0)?2:(vulnT>0?1.8:1); dmg*=mult;
-  fHP-=dmg; spray=clamp(spray+dmg*1.5,0,100);
+  fHP-=dmg;
   combo++; comboTimer=1.6; hitStop=Math.max(hitStop,opts.heavy?0.11:0.055); camShake=Math.max(camShake,opts.heavy?0.4:0.18); flash();
   AudioFX.hit();
   var dirx=foe.position.x-player.position.x, dirz=foe.position.z-player.position.z, dl=Math.sqrt(dirx*dirx+dirz*dirz)||1; dirx/=dl; dirz/=dl;
@@ -1663,7 +1663,24 @@ var FightEngine=(function(){
   else if(act==="dash"&&dashCD<=0){ dashCD=0.9; pInvuln=0.28; setPState("dash",0.22); spawnParticles(player.position.x,0.8,player.position.z,0xffffff,10,1.4);
    if(joyMag>0.2){ player.position.x=clamp(player.position.x+joyX*1.9,b.minX,b.maxX); player.position.z=clamp(player.position.z+joyZ*1.9,b.minZ,b.maxZ); }
    else { var mx=keys["a"]?-1:keys["d"]?1:0, mz=keys["w"]?-1:keys["s"]?1:0; if(!mx&&!mz){ mx=dx>0?-1:1; } player.position.x=clamp(player.position.x+mx*1.7,b.minX,b.maxX); player.position.z=clamp(player.position.z+mz*1.7,b.minZ,b.maxZ); } AudioFX.spraySnd(); }
-  else if(act==="spray"&&spray>=100){ spray=0; AudioFX.spraySnd(); banner("定型噴霧全開！客人當場定格！"); zoomOn(foe,0.8); spawnParticles(foe.position.x,1.6,foe.position.z,0xbfe8ff,26,3.6); checkNPCHits(player,2.6,"player",false); foeAtkCD=Math.max(foeAtkCD,2.6); if(dist<3.4) foeHit(26,{heavy:true,knock:1}); else if(!escaping){ setFoeState("dizzy",1.6); makeStars(foe); } syncBars(); }
+  else if(act==="spray"){
+   /* 噴水樽噴面：玩家最強單下攻擊（26 傷），中距離；唔再需要蓄滿氣——㩒掣即噴，
+      只有 1.6 秒冷卻。冷卻中／太遠㩒掣都會出聲出字，唔會靜靜冇反應 */
+   if(sprayCD>0){ if(fightT-sprayHintT>1.2){ sprayHintT=fightT; UI.toast("噴水樽冷卻中（仲有 "+sprayCD.toFixed(1)+" 秒）—— 26 傷最強一擊，要等一等"); } return; }
+   sprayCD=1.6; setPState("attack",0.3); pAtkType="spray"; AudioFX.spraySnd();
+   var ux=dx/(dist||1), uz=dz/(dist||1), reach=Math.min(dist,3.6);
+   for(var si=1;si<=5;si++){ var tt=si/5; spawnParticles(player.position.x+ux*reach*tt,1.55,player.position.z+uz*reach*tt,0x9fdcff,5,1.1); }
+   checkNPCHits(player,2.6,"player",false);
+   if(dist<=3.6){
+    banner("噴面！水柱正中塊面！");
+    spawnParticles(foe.position.x,1.65,foe.position.z,0xbfe8ff,18,3.2);
+    foeAtkCD=Math.max(foeAtkCD,1.4);
+    foeHit(26,{heavy:true,knock:1});
+   } else {
+    if(fightT-sprayHintT>1.2){ sprayHintT=fightT; UI.toast("太遠，噴唔中！行近少少（約三步內）再噴面"); }
+   }
+   syncBars();
+  }
  }
  function foeAttack(dt){
   if(escaping) return;
@@ -1781,6 +1798,7 @@ var FightEngine=(function(){
   fightT+=dt;
   ultCD=Math.max(-1,ultCD-dt); vulnT=Math.max(0,vulnT-dt); foeSlowT=Math.max(0,foeSlowT-dt);
   atkCD=Math.max(0,atkCD-dt); dashCD=Math.max(0,dashCD-dt); blockT=Math.max(0,blockT-dt); pInvuln=Math.max(0,pInvuln-dt);
+  if(sprayCD>0){ sprayCD=Math.max(0,sprayCD-dt); if(sprayCD<=0) syncBars(); }
   comboWindow=Math.max(0,comboWindow-dt); if(comboWindow<=0) comboStep=0;
   if(comboTimer>0){ comboTimer-=dt; if(comboTimer<=0){ combo=0; syncBars(); } }
   pStateT-=dt; fStateT-=dt;
